@@ -1,7 +1,13 @@
 #include "task.hpp"
 #include "descriptors.hpp"
 
+#include <stm32f4xx.h>
+
+#include <cmath>
 #include <tusb.h>
+
+static uint8_t g_kupsko[1024];
+static int32_t g_sine[6 * 16];
 
 [[noreturn]] void UsbTask::TaskEntry()
 {
@@ -11,10 +17,24 @@
     };
     tusb_init(BOARD_TUD_RHPORT, &dev_init);
 
-    tud_audio_n_fb_set(0, 0x0600);
+
+    for (int i = 0; i < 6; ++i) {
+        for (int j = 0; j < 16; ++j) {
+            g_sine[i * 16 + j] = sinf(i / 6.f * 2 * M_PI) * (1 << 31);
+            g_sine[i * 16 + j] &= 0xFFFFFF00;
+        }
+    }
 
     while (true) {
         tud_task();
+
+        if (tud_audio_available()) {
+            uint16_t retSize = tud_audio_read(g_kupsko, 1024);
+            uint16_t sampleCount = retSize / 4;
+
+            tud_audio_write(g_sine, sizeof(g_sine));
+            tud_audio_fb_set(0x0600);
+        }
     }
 }
 
@@ -43,7 +63,7 @@ bool tud_audio_set_req_entity_cb(
     uint8_t rhport, tusb_control_request_t const* p_request, uint8_t* pBuff)
 {
     // TODO: implement
-    return false;
+    return true;
 }
 
 bool tud_audio_get_req_ep_cb(
@@ -65,11 +85,23 @@ static inline bool HandleEntityRequestClockSource(
 
     switch (ctrlSel) {
     case AUDIO20_CS_CTRL_SAM_FREQ: {
-        audio20_control_cur_4_t response;
-        response.bCur = sampleRate;
+        switch (p_request->bRequest) {
+        case AUDIO20_CS_REQ_CUR: {
+            audio20_control_cur_4_t response;
+            response.bCur = sampleRate;
 
-        return tud_audio_buffer_and_schedule_control_xfer(
-            rhport, p_request, &response, sizeof(response));
+            return tud_audio_buffer_and_schedule_control_xfer(
+                rhport, p_request, &response, sizeof(response));
+        }
+        case AUDIO20_CS_REQ_RANGE: {
+            audio20_control_range_4_n_t(1) response {};
+            response.wNumSubRanges = 1;
+            response.subrange[0] = { sampleRate, sampleRate, 0 };
+
+            return tud_audio_buffer_and_schedule_control_xfer(
+                rhport, p_request, &response, sizeof(response));
+        }
+        }
     }
     case AUDIO20_CS_CTRL_CLK_VALID: {
         audio20_control_cur_1_t response;
@@ -116,4 +148,12 @@ bool tud_audio_get_req_entity_cb(
 
     return false;
 }
+
+void tud_audio_feedback_params_cb(
+    uint8_t func_id, uint8_t alt_itf, 
+    audio_feedback_params_t* feedback_param)
+{
+    feedback_param->method = AUDIO_FEEDBACK_METHOD_DISABLED;
+}
+
 }
