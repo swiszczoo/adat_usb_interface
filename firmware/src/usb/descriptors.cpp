@@ -71,8 +71,6 @@ constexpr std::array<std::string_view, STRID_COUNT> STRINGS = {
     "ADAT IN CH15",
     "ADAT IN CH16",
 
-    
-    
 };
 
 const tusb_desc_device_t DESC_DEVICE = {
@@ -106,20 +104,6 @@ enum InterfaceNumber : uint8_t {
     ITF_NUM_AUDIO_STREAMING_OUT,
     ITF_NUM_AUDIO_STREAMING_IN,
     ITF_NUM_TOTAL,
-};    uint8_t bTerminalID;
-
-
-enum EntityNumber : uint8_t {
-    EN_CLK48 = 1,
-    EN_CLK44,
-    EN_CLOCK_SELECTOR,
-    EN_OUT_INPUT_TERMINAL,
-    EN_OUT_FEATURE_UNIT,
-    EN_OUT_OUTPUT_TERMINAL,
-    EN_IN_INPUT_TERMINAL,
-    EN_IN_FEATURE_UNIT,
-    EN_IN_OUTPUT_TERMINAL,
-    EN_TOTAL
 };
 
 enum EndpointNumber : uint8_t {
@@ -133,7 +117,7 @@ constexpr uint8_t EPNUM_CDC_OUT = 0x02;
 constexpr uint8_t EPNUM_CDC_IN = 0x82;
 
 constexpr uint16_t CONFIG_TOTAL_LEN = TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN;
-
+;
 // Full speed configuration
 const uint8_t DESC_FS_CONFIGURATION[] = {
     // config number, interface count, string index, total length, attributes, power (mA)
@@ -154,7 +138,7 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
     },
     .acSid = {
         .bInterfaceNumber = InterfaceNumber::ITF_NUM_AUDIO_CONTROL,
-        .bAlternateSetting = 0, //MUST BE SET TO ZERO
+        .bAlternateSetting = 0, // MUST BE SET TO ZERO
         .bNumEndpoints = 0, // to be changed to 1 when feedback endpoint is added
         .bInterfaceSubClass = uac2::InterfaceSubClass::AudioControl,
         .iInterface = 0,
@@ -180,20 +164,20 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
         },
         .csd2 = {
             .bClockID = EntityNumber::EN_CLOCK_SELECTOR,
-            .baCSourceID = {EntityNumber::EN_CLK48, EntityNumber::EN_CLK44},
+            .baCSourceID = { EntityNumber::EN_CLK48, EntityNumber::EN_CLK44 },
             .bmControls = uac2::control(uac2::Ctrl::Programmable, 0),
             .iClockSelector = 0,
         },
         .out_itd = {
-            .bTerminalID = EntityNumber::EN_OUT_INPUT_TERMINAL,
+            .bTerminalID = EntityNumber::EN_OUT_INPUT_TERMINAL, //
             .wTerminalType = uac2::TerminalType::UsbStreaming,
             .bAssocTerminal = 0,
             .bCSourceID = EntityNumber::EN_CLOCK_SELECTOR,
             .bNrChannels = 16,
-            .bmChannelConfig = 0, 
+            .bmChannelConfig = 0,
             .iChannelNames = StringIndex::STRID_ADAT_OUT_CH1,
-            .bmControls = 0, //idk
-            .iTerminal = 0, //idk
+            .bmControls = 0, // idk
+            .iTerminal = 0, // idk
         },
         .out_fud16 = {
             .bUnitID = EntityNumber::EN_OUT_FEATURE_UNIT,
@@ -210,17 +194,17 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
             .bmControls = 0,
             .iTerminal = 0,
         },
-        
+
         .in_itd = {
-            .bTerminalID = EntityNumber::EN_IN_INPUT_TERMINAL,
+            .bTerminalID = EntityNumber::EN_IN_INPUT_TERMINAL, //
             .wTerminalType = uac2::TerminalType::DigitalAudioInterface,
             .bAssocTerminal = 0,
             .bCSourceID = EntityNumber::EN_CLOCK_SELECTOR,
             .bNrChannels = 16,
-            .bmChannelConfig = 0, 
+            .bmChannelConfig = 0,
             .iChannelNames = StringIndex::STRID_ADAT_IN_CH1,
-            .bmControls = 0, //idk
-            .iTerminal = 0, //idk
+            .bmControls = 0, // idk
+            .iTerminal = 0, // idk
         },
         .in_fud16 = {
             .bUnitID = EntityNumber::EN_IN_FEATURE_UNIT,
@@ -243,14 +227,14 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
         .bAlternateSetting = 0,
         .bNumEndpoints = 0,
         .bInterfaceSubClass = uac2::InterfaceSubClass::AudioStreaming,
-        .iInterface = 0
+        .iInterface = 0,
     },
     .out_asSid_alt1 = {
         .bInterfaceNumber = InterfaceNumber::ITF_NUM_AUDIO_STREAMING_OUT,
         .bAlternateSetting = 1,
-        .bNumEndpoints = 1,
+        .bNumEndpoints = 2,
         .bInterfaceSubClass = uac2::InterfaceSubClass::AudioStreaming,
-        .iInterface = 0
+        .iInterface = 0,
     },
     .out_as = {
         .agd = {
@@ -261,7 +245,7 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
         },
         .ftd = {
             .bSubslotSize = 4,
-            .bBitResolution = 24
+            .bBitResolution = 24,
         },
         .sied = {
             .bEndpointAddress = EndpointNumber::END_AUDIO_STREAMING_OUT,
@@ -269,23 +253,27 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
             .wMaxPacketSize = 7 * 16 * 4, // 7 samples, 16 channels, 4 bytes
             .bInterval = 1,
         },
-        .cied = {
- 
-        }
+        .cied = {},
+        .fed = {
+            .bEndpointAddress = EndpointNumber::END_AUDIO_FEEDBACK,
+            .bmAttributes = uac2::EpAttr::EP_XFER_ISOCHRONOUS | uac2::EpAttr::EP_SYNC_NONE | uac2::EpAttr::EP_USAGE_FEEDBACK,
+            .wMaxPacketSize = 4,
+            .bInterval = 4,
+        },
     },
     .in_asSid_alt0 = {
         .bInterfaceNumber = InterfaceNumber::ITF_NUM_AUDIO_STREAMING_IN,
         .bAlternateSetting = 0,
         .bNumEndpoints = 0,
         .bInterfaceSubClass = uac2::InterfaceSubClass::AudioStreaming,
-        .iInterface = 0
+        .iInterface = 0,
     },
     .in_asSid_alt1 = {
         .bInterfaceNumber = InterfaceNumber::ITF_NUM_AUDIO_STREAMING_IN,
         .bAlternateSetting = 1,
         .bNumEndpoints = 1,
         .bInterfaceSubClass = uac2::InterfaceSubClass::AudioStreaming,
-        .iInterface = 0
+        .iInterface = 0,
     },
     .in_as = {
         .agd = {
@@ -296,7 +284,7 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
         },
         .ftd = {
             .bSubslotSize = 4,
-            .bBitResolution = 24
+            .bBitResolution = 24,
         },
         .sied = {
             .bEndpointAddress = EndpointNumber::END_AUDIO_STREAMING_IN,
@@ -304,12 +292,8 @@ const AudioInterfaceConfigurationDescriptor DESC_HS_CONFIGURATION = {
             .wMaxPacketSize = 7 * 16 * 4, // 7 samples, 16 channels, 4 bytes
             .bInterval = 1,
         },
-        .cied = {
- 
-        }
+        .cied = {},
     },
-
-    
 
 };
 
@@ -367,7 +351,7 @@ const uint8_t* tud_descriptor_device_cb()
 const uint8_t* tud_descriptor_configuration_cb(uint8_t)
 {
 
-    return (tud_speed_get() == TUSB_SPEED_HIGH) ? reinterpret_cast<const uint8_t*>( &DESC_HS_CONFIGURATION) : DESC_FS_CONFIGURATION;
+    return (tud_speed_get() == TUSB_SPEED_HIGH) ? reinterpret_cast<const uint8_t*>(&DESC_HS_CONFIGURATION) : DESC_FS_CONFIGURATION;
 }
 
 const uint8_t* tud_descriptor_device_qualifier_cb()
@@ -379,8 +363,7 @@ const uint8_t* tud_descriptor_other_speed_configuration_cb(uint8_t)
 {
     static uint8_t descOtherSpeedConfig[CONFIG_TOTAL_LEN];
 
-
-    const uint8_t* source = (tud_speed_get() == TUSB_SPEED_HIGH) ? DESC_FS_CONFIGURATION : reinterpret_cast<const uint8_t*>( &DESC_HS_CONFIGURATION);
+    const uint8_t* source = (tud_speed_get() == TUSB_SPEED_HIGH) ? DESC_FS_CONFIGURATION : reinterpret_cast<const uint8_t*>(&DESC_HS_CONFIGURATION);
 
     memcpy(descOtherSpeedConfig, source, CONFIG_TOTAL_LEN);
     descOtherSpeedConfig[1] = TUSB_DESC_OTHER_SPEED_CONFIG;

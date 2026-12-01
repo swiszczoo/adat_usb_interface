@@ -95,6 +95,8 @@ extern "C" {
 #define CFG_TUD_AUDIO_FUNC_1_EP_OUT_SZ_MAX                            (7 * 16 * 4)
 #define CFG_TUD_AUDIO_FUNC_1_EP_OUT_SW_BUF_SZ                         (7 * 16 * 4) + 1
 
+#define CFG_TUD_AUDIO_ENABLE_FEEDBACK_EP                              1
+
 #ifdef __cplusplus
 }
 #endif

@@ -30,6 +30,7 @@ struct AudioInterfaceConfigurationDescriptor {
         uac2::FormatTypeIDescriptor ftd;
         uac2::StandardIsoEndpointDescriptor sied;
         uac2::CsIsoEndpointDescriptor cied;
+        uac2::StandardIsoEndpointDescriptor fed;
     } out_as;
 
     uac2::StandardInterfaceDescriptor in_asSid_alt0;
@@ -40,6 +41,19 @@ struct AudioInterfaceConfigurationDescriptor {
         uac2::StandardIsoEndpointDescriptor sied;
         uac2::CsIsoEndpointDescriptor cied;
     } in_as;
+};
+
+enum EntityNumber : uint8_t {
+    EN_CLK48 = 1,
+    EN_CLK44,
+    EN_CLOCK_SELECTOR,
+    EN_OUT_INPUT_TERMINAL,
+    EN_OUT_FEATURE_UNIT,
+    EN_OUT_OUTPUT_TERMINAL,
+    EN_IN_INPUT_TERMINAL,
+    EN_IN_FEATURE_UNIT,
+    EN_IN_OUTPUT_TERMINAL,
+    EN_TOTAL
 };
 
 #pragma pack(pop)
