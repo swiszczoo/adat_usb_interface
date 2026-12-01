@@ -23,5 +23,19 @@ extern const Pin ULPI_STP;
 extern const Pin ULPI_CLK;
 extern const Pin USB_RESET;
 extern const Pin MCO1;
+extern const Pin FPGA_CONF_DONE;
+extern const Pin MCU_READY;
+extern const Pin FS_SEL;
+extern const Pin PLL_LOCKED;
+extern const Pin LOOPBACK;
+extern const Pin I2S_MCLK;
+extern const Pin I2S2_BCLK;
+extern const Pin I2S2_LRCLK;
+extern const Pin I2S2_MISO;
+extern const Pin I2S2_MOSI;
+extern const Pin I2S3_BCLK;
+extern const Pin I2S3_LRCLK;
+extern const Pin I2S3_MISO;
+extern const Pin I2S3_MOSI;
 
 }

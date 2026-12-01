@@ -7,7 +7,7 @@
 #include <tusb.h>
 
 static uint8_t g_kupsko[1024];
-static int32_t g_sine[6 * 16];
+static int32_t g_sine[6 * 16 * 32];
 
 [[noreturn]] void UsbTask::TaskEntry()
 {
@@ -17,23 +17,21 @@ static int32_t g_sine[6 * 16];
     };
     tusb_init(BOARD_TUD_RHPORT, &dev_init);
 
-
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 6 * 32; ++i) {
         for (int j = 0; j < 16; ++j) {
-            g_sine[i * 16 + j] = sinf(i / 6.f * 2 * M_PI) * (1 << 31);
+            g_sine[i * 16 + j] = sinf((j + 1) * i / 6.f / 32.f * 2 * M_PI) * (float)((1L << 31));
             g_sine[i * 16 + j] &= 0xFFFFFF00;
         }
     }
+
+    tud_audio_write(g_sine, 6 * 16 * 4);
+    tud_audio_fb_set(0x0600);
 
     while (true) {
         tud_task();
 
         if (tud_audio_available()) {
             uint16_t retSize = tud_audio_read(g_kupsko, 1024);
-            uint16_t sampleCount = retSize / 4;
-
-            tud_audio_write(g_sine, sizeof(g_sine));
-            tud_audio_fb_set(0x0600);
         }
     }
 }
@@ -154,6 +152,17 @@ void tud_audio_feedback_params_cb(
     audio_feedback_params_t* feedback_param)
 {
     feedback_param->method = AUDIO_FEEDBACK_METHOD_DISABLED;
+}
+
+bool tud_audio_tx_done_isr(uint8_t rhport, uint16_t n_bytes_sent, uint8_t func_id, uint8_t ep_in,
+                           uint8_t cur_alt_setting)
+{
+    const int SIZE = 6 * 16 * sizeof(uint32_t);
+    static uint32_t num = 0;
+    ++num;
+    num &= 31;
+    tud_audio_write(g_sine + (num * SIZE / 4), SIZE);
+    return true;
 }
 
 }

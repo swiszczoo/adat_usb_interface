@@ -1,7 +1,7 @@
 #include "pins.hpp"
 
-#include <stm32f4xx_ll_bus.h>
 #include <stm32f4xx_hal_cortex.h>
+#include <stm32f4xx_ll_bus.h>
 #include <stm32f4xx_ll_pwr.h>
 #include <stm32f4xx_ll_rcc.h>
 #include <stm32f4xx_ll_system.h>
@@ -46,9 +46,15 @@ static void SystemClock_Config()
 
     LL_RCC_ConfigMCO(LL_RCC_MCO1SOURCE_HSE, LL_RCC_MCO1_DIV_1);
     LL_RCC_SetTIMPrescaler(LL_RCC_TIM_PRESCALER_TWICE);
+
+    LL_RCC_SetI2SClockSource(LL_RCC_I2S1_CLKSOURCE_PIN);
+    while (LL_RCC_GetI2SClockSource(LL_RCC_I2S1_CLKSOURCE) != LL_RCC_I2S1_CLKSOURCE_PIN) {
+    }
+
+    LL_Init1msTick(SystemCoreClock);
 }
 
-static void USB_Config()
+static void InitializeULPIPins()
 {
     static const std::array<const Pin, 12> USB_PINS = {
         Pins::ULPI_D0,
@@ -65,12 +71,6 @@ static void USB_Config()
         Pins::ULPI_CLK,
     };
 
-    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA
-        | LL_AHB1_GRP1_PERIPH_GPIOB
-        | LL_AHB1_GRP1_PERIPH_GPIOC
-        | LL_AHB1_GRP1_PERIPH_OTGHS
-        | LL_AHB1_GRP1_PERIPH_OTGHSULPI);
-
     for (const auto& pin : USB_PINS) {
         LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
 
@@ -84,20 +84,152 @@ static void USB_Config()
         LL_GPIO_SetPinSpeed(pin.port, pin.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
         LL_GPIO_SetPinPull(pin.port, pin.pin, LL_GPIO_PULL_NO);
     }
+}
 
-    NVIC_EnableIRQ(OTG_HS_IRQn);
-    NVIC_SetPriority(OTG_HS_IRQn, 5);
+static void InitializeI2SPins()
+{
+    LL_GPIO_SetPinMode(Pins::I2S_MCLK.port, Pins::I2S_MCLK.pin, LL_GPIO_MODE_ALTERNATE);
+    LL_GPIO_SetAFPin_8_15(Pins::I2S_MCLK.port, Pins::I2S_MCLK.pin, LL_GPIO_AF_5); // I2S_CKIN
+    LL_GPIO_SetPinPull(Pins::I2S_MCLK.port, Pins::I2S_MCLK.pin, LL_GPIO_PULL_NO);
 
+    // I2S2
+    static const std::array<const Pin, 3> I2S2_PINS = {
+        Pins::I2S2_BCLK,
+        Pins::I2S2_LRCLK,
+        Pins::I2S2_MOSI
+    };
+    for (const auto& pin : I2S2_PINS) {
+        LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
+
+        if (pin.pin < LL_GPIO_PIN_8) {
+            LL_GPIO_SetAFPin_0_7(pin.port, pin.pin, LL_GPIO_AF_5);
+        } else {
+            LL_GPIO_SetAFPin_8_15(pin.port, pin.pin, LL_GPIO_AF_5);
+        }
+
+        LL_GPIO_SetPinOutputType(pin.port, pin.pin, LL_GPIO_OUTPUT_PUSHPULL);
+        LL_GPIO_SetPinSpeed(pin.port, pin.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+        LL_GPIO_SetPinPull(pin.port, pin.pin, LL_GPIO_PULL_NO);
+    }
+
+    LL_GPIO_SetPinMode(Pins::I2S2_MISO.port, Pins::I2S2_MISO.pin, LL_GPIO_MODE_ALTERNATE);
+    LL_GPIO_SetAFPin_8_15(Pins::I2S2_MISO.port, Pins::I2S2_MISO.pin, LL_GPIO_AF_6);
+    LL_GPIO_SetPinOutputType(Pins::I2S2_MISO.port, Pins::I2S2_MISO.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinSpeed(Pins::I2S2_MISO.port, Pins::I2S2_MISO.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+    LL_GPIO_SetPinPull(Pins::I2S2_MISO.port, Pins::I2S2_MISO.pin, LL_GPIO_PULL_NO);
+
+    // I2S3
+    static const std::array<const Pin, 3> I2S3_PINS = {
+        Pins::I2S3_BCLK,
+        Pins::I2S3_LRCLK,
+        Pins::I2S3_MOSI
+    };
+    for (const auto& pin : I2S3_PINS) {
+        LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
+
+        if (pin.pin < LL_GPIO_PIN_8) {
+            LL_GPIO_SetAFPin_0_7(pin.port, pin.pin, LL_GPIO_AF_6);
+        } else {
+            LL_GPIO_SetAFPin_8_15(pin.port, pin.pin, LL_GPIO_AF_6);
+        }
+
+        LL_GPIO_SetPinOutputType(pin.port, pin.pin, LL_GPIO_OUTPUT_PUSHPULL);
+        LL_GPIO_SetPinSpeed(pin.port, pin.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+        LL_GPIO_SetPinPull(pin.port, pin.pin, LL_GPIO_PULL_NO);
+    }
+
+    LL_GPIO_SetPinMode(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_MODE_ALTERNATE);
+    LL_GPIO_SetAFPin_8_15(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_AF_5);
+    LL_GPIO_SetPinOutputType(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinSpeed(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+    LL_GPIO_SetPinPull(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_PULL_NO);
+}
+
+static void ConfigureUSBClock()
+{
     LL_GPIO_SetPinMode(Pins::MCO1.port, Pins::MCO1.pin, LL_GPIO_MODE_ALTERNATE);
     LL_GPIO_SetPinOutputType(Pins::MCO1.port, Pins::MCO1.pin, LL_GPIO_OUTPUT_PUSHPULL);
     LL_GPIO_SetAFPin_8_15(Pins::MCO1.port, Pins::MCO1.pin, LL_GPIO_AF_0);
     LL_GPIO_SetPinSpeed(Pins::MCO1.port, Pins::MCO1.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
 }
 
+static void ResetUSB()
+{
+    LL_GPIO_SetPinMode(Pins::USB_RESET.port, Pins::USB_RESET.pin, LL_GPIO_MODE_OUTPUT);
+    LL_GPIO_SetPinOutputType(Pins::USB_RESET.port, Pins::USB_RESET.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinSpeed(Pins::USB_RESET.port, Pins::USB_RESET.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+    LL_GPIO_SetPinPull(Pins::USB_RESET.port, Pins::USB_RESET.pin, LL_GPIO_PULL_NO);
+
+    LL_GPIO_SetOutputPin(Pins::USB_RESET.port, Pins::USB_RESET.pin);
+    LL_mDelay(5);
+    LL_GPIO_ResetOutputPin(Pins::USB_RESET.port, Pins::USB_RESET.pin);
+    LL_mDelay(5);
+}
+
+static void WaitForFPGA()
+{
+    LL_GPIO_SetPinMode(Pins::FPGA_CONF_DONE.port, Pins::FPGA_CONF_DONE.pin, LL_GPIO_MODE_INPUT);
+    LL_GPIO_SetPinPull(Pins::FPGA_CONF_DONE.port, Pins::FPGA_CONF_DONE.pin, LL_GPIO_PULL_NO);
+    while (!(LL_GPIO_ReadInputPort(Pins::FPGA_CONF_DONE.port) & Pins::FPGA_CONF_DONE.pin)) { }
+}
+
+static void InitFPGA()
+{
+    LL_GPIO_SetPinMode(Pins::LOOPBACK.port, Pins::LOOPBACK.pin, LL_GPIO_MODE_OUTPUT);
+    LL_GPIO_SetPinSpeed(Pins::LOOPBACK.port, Pins::LOOPBACK.pin, LL_GPIO_SPEED_FREQ_HIGH);
+    LL_GPIO_SetPinOutputType(Pins::LOOPBACK.port, Pins::LOOPBACK.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_ResetOutputPin(Pins::LOOPBACK.port, Pins::LOOPBACK.pin);
+
+    LL_GPIO_SetPinMode(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_MODE_OUTPUT);
+    LL_GPIO_SetPinSpeed(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_SPEED_FREQ_HIGH);
+    LL_GPIO_SetPinOutputType(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_ResetOutputPin(Pins::FS_SEL.port, Pins::FS_SEL.pin);
+
+    LL_GPIO_SetPinMode(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_MODE_INPUT);
+    LL_GPIO_SetPinOutputType(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinPull(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_PULL_NO);
+    while (!(LL_GPIO_ReadInputPort(Pins::PLL_LOCKED.port) & Pins::PLL_LOCKED.pin)) { }
+}
+
+static void NotifyMCUReady()
+{
+    LL_GPIO_SetPinMode(Pins::MCU_READY.port, Pins::MCU_READY.pin, LL_GPIO_MODE_OUTPUT);
+    LL_GPIO_SetPinSpeed(Pins::MCU_READY.port, Pins::MCU_READY.pin, LL_GPIO_SPEED_FREQ_LOW);
+    LL_GPIO_SetPinOutputType(Pins::MCU_READY.port, Pins::MCU_READY.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinPull(Pins::MCU_READY.port, Pins::MCU_READY.pin, LL_GPIO_PULL_NO);
+
+    LL_GPIO_SetOutputPin(Pins::MCU_READY.port, Pins::MCU_READY.pin);
+}
+
+static void USB_Config()
+{
+    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA
+        | LL_AHB1_GRP1_PERIPH_GPIOB
+        | LL_AHB1_GRP1_PERIPH_GPIOC
+        | LL_AHB1_GRP1_PERIPH_GPIOD
+        | LL_AHB1_GRP1_PERIPH_OTGHS
+        | LL_AHB1_GRP1_PERIPH_OTGHSULPI);
+
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_SPI2
+        | LL_APB1_GRP1_PERIPH_SPI3);
+
+    InitializeULPIPins();
+    NVIC_EnableIRQ(OTG_HS_IRQn);
+    NVIC_SetPriority(OTG_HS_IRQn, 5);
+
+    InitializeI2SPins();
+
+    ConfigureUSBClock();
+    ResetUSB();
+    WaitForFPGA();
+    InitFPGA();
+    NotifyMCUReady();
+}
+
 void HardwareInit()
 {
     NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4);
-    
+
     SystemClock_Config();
     USB_Config();
 }
