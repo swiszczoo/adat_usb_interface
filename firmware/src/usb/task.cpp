@@ -11,6 +11,9 @@ static int32_t g_sine[6 * 16 * 32];
 
 [[noreturn]] void UsbTask::TaskEntry()
 {
+    NVIC_EnableIRQ(OTG_HS_IRQn);
+    NVIC_SetPriority(OTG_HS_IRQn, 5);
+
     tusb_rhport_init_t dev_init = {
         .role = TUSB_ROLE_DEVICE,
         .speed = TUSB_SPEED_HIGH

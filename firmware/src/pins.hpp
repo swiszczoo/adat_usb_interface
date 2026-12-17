@@ -27,6 +27,7 @@ extern const Pin FPGA_CONF_DONE;
 extern const Pin MCU_READY;
 extern const Pin FS_SEL;
 extern const Pin PLL_LOCKED;
+extern const Pin I2S_RESYNC_REQ;
 extern const Pin LOOPBACK;
 extern const Pin I2S_MCLK;
 extern const Pin I2S2_BCLK;

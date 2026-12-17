@@ -20,6 +20,7 @@ const Pin FPGA_CONF_DONE = { GPIOD, LL_GPIO_PIN_6 };
 const Pin MCU_READY = { GPIOD, LL_GPIO_PIN_7 };
 const Pin FS_SEL = { GPIOD, LL_GPIO_PIN_8 };
 const Pin PLL_LOCKED = { GPIOD, LL_GPIO_PIN_9 };
+const Pin I2S_RESYNC_REQ = { GPIOD, LL_GPIO_PIN_10 };
 const Pin LOOPBACK = { GPIOD, LL_GPIO_PIN_14 };
 const Pin I2S_MCLK = { GPIOC, LL_GPIO_PIN_9 };
 const Pin I2S2_BCLK = { GPIOD, LL_GPIO_PIN_3 };

@@ -98,6 +98,7 @@ static void InitializeI2SPins()
         Pins::I2S2_LRCLK,
         Pins::I2S2_MOSI
     };
+
     for (const auto& pin : I2S2_PINS) {
         LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
 
@@ -124,6 +125,7 @@ static void InitializeI2SPins()
         Pins::I2S3_LRCLK,
         Pins::I2S3_MOSI
     };
+    
     for (const auto& pin : I2S3_PINS) {
         LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
 
@@ -185,10 +187,20 @@ static void InitFPGA()
     LL_GPIO_SetPinOutputType(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_OUTPUT_PUSHPULL);
     LL_GPIO_ResetOutputPin(Pins::FS_SEL.port, Pins::FS_SEL.pin);
 
+    LL_GPIO_SetPinMode(Pins::I2S_RESYNC_REQ.port, 
+        Pins::I2S_RESYNC_REQ.pin, LL_GPIO_MODE_OUTPUT);
+    LL_GPIO_SetPinSpeed(Pins::I2S_RESYNC_REQ.port, 
+        Pins::I2S_RESYNC_REQ.pin, LL_GPIO_SPEED_FREQ_HIGH);
+    LL_GPIO_SetPinOutputType(Pins::I2S_RESYNC_REQ.port, 
+        Pins::I2S_RESYNC_REQ.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_ResetOutputPin(Pins::I2S_RESYNC_REQ.port, Pins::I2S_RESYNC_REQ.pin);
+
     LL_GPIO_SetPinMode(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_MODE_INPUT);
-    LL_GPIO_SetPinOutputType(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_OUTPUT_PUSHPULL);
+    LL_GPIO_SetPinOutputType(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_OUTPUT_OPENDRAIN);
     LL_GPIO_SetPinPull(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_PULL_NO);
-    while (!(LL_GPIO_ReadInputPort(Pins::PLL_LOCKED.port) & Pins::PLL_LOCKED.pin)) { }
+    
+    // TODO: remove short circuit between PD9 and PD10
+    // while (!(LL_GPIO_ReadInputPort(Pins::PLL_LOCKED.port) & Pins::PLL_LOCKED.pin)) { }
 }
 
 static void NotifyMCUReady()
@@ -207,6 +219,7 @@ static void USB_Config()
         | LL_AHB1_GRP1_PERIPH_GPIOB
         | LL_AHB1_GRP1_PERIPH_GPIOC
         | LL_AHB1_GRP1_PERIPH_GPIOD
+        | LL_AHB1_GRP1_PERIPH_DMA1
         | LL_AHB1_GRP1_PERIPH_OTGHS
         | LL_AHB1_GRP1_PERIPH_OTGHSULPI);
 
@@ -214,9 +227,6 @@ static void USB_Config()
         | LL_APB1_GRP1_PERIPH_SPI3);
 
     InitializeULPIPins();
-    NVIC_EnableIRQ(OTG_HS_IRQn);
-    NVIC_SetPriority(OTG_HS_IRQn, 5);
-
     InitializeI2SPins();
 
     ConfigureUSBClock();
