@@ -1,8 +1,9 @@
 #pragma once
+#include "../num_types.hpp"
+#include "../optimize.hpp"
 #include <stm32f4xx.h>
 
-#include <cstdint>
-#include <span>
+#include <etl/span.h>
 
 class I2SDMADriver {
 public:
@@ -15,9 +16,16 @@ public:
     void Disable();
 
     void EnableDmaInterrupt();
-    void TransceiveBuffers(std::span<std::int32_t> tx, std::span<std::int32_t> rx);
+    inline void TransceiveBuffers(etl::span<i32> tx, etl::span<i32> rx)
+    {
+        TransceiveBuffersImpl(
+            reinterpret_cast<u32>(tx.data()), 
+            reinterpret_cast<u32>(rx.data()), tx.size());
+    }
 
 private:
+    OPTIMIZED void TransceiveBuffersImpl(u32 txPtr, u32 rxPtr, u32 size);
+
     SPI_TypeDef* m_mainInstance;
     SPI_TypeDef* m_extInstance;
     int m_dmaRxChannel;

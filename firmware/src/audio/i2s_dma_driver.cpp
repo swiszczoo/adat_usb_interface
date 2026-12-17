@@ -92,16 +92,10 @@ void I2SDMADriver::EnableDmaInterrupt()
     LL_DMA_EnableIT_TC(DMA1, m_dmaTxStream);
 }
 
-void I2SDMADriver::TransceiveBuffers(std::span<std::int32_t> tx, std::span<std::int32_t> rx)
+OPTIMIZED void I2SDMADriver::TransceiveBuffersImpl(u32 txPtr, u32 rxPtr, u32 size)
 {
-    assert(tx.size() == rx.size());
-    
-    std::size_t size = tx.size() * 2;
-
-    LL_DMA_SetMemoryAddress(DMA1, m_dmaRxStream, 
-        reinterpret_cast<uint32_t>(rx.data()));
-    LL_DMA_SetMemoryAddress(DMA1, m_dmaTxStream, 
-        reinterpret_cast<uint32_t>(tx.data()));
+    LL_DMA_SetMemoryAddress(DMA1, m_dmaRxStream, rxPtr);
+    LL_DMA_SetMemoryAddress(DMA1, m_dmaTxStream, txPtr);
     LL_DMA_SetDataLength(DMA1, m_dmaRxStream, size);
     LL_DMA_SetDataLength(DMA1, m_dmaTxStream, size);
     LL_DMA_EnableStream(DMA1, m_dmaRxStream);

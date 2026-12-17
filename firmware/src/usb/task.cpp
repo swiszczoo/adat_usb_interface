@@ -1,4 +1,6 @@
 #include "task.hpp"
+
+#include "../num_types.hpp"
 #include "descriptors.hpp"
 
 #include <stm32f4xx.h>
@@ -6,8 +8,8 @@
 #include <cmath>
 #include <tusb.h>
 
-static uint8_t g_kupsko[1024];
-static int32_t g_sine[6 * 16 * 32];
+static u8 g_kupsko[1024];
+static i32 g_sine[6 * 16 * 32];
 
 [[noreturn]] void UsbTask::TaskEntry()
 {
@@ -34,7 +36,7 @@ static int32_t g_sine[6 * 16 * 32];
         tud_task();
 
         if (tud_audio_available()) {
-            uint16_t retSize = tud_audio_read(g_kupsko, 1024);
+            u16 retSize = tud_audio_read(g_kupsko, 1024);
         }
     }
 }
@@ -47,42 +49,42 @@ void OTG_HS_IRQHandler()
 }
 
 bool tud_audio_set_req_ep_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request, uint8_t* pBuff)
+    u8 rhport, tusb_control_request_t const* p_request, u8* pBuff)
 {
     // unimplemented
     return false;
 }
 
 bool tud_audio_set_req_itf_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request, uint8_t* pBuff)
+    u8 rhport, tusb_control_request_t const* p_request, u8* pBuff)
 {
     // unimplemented
     return false;
 }
 
 bool tud_audio_set_req_entity_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request, uint8_t* pBuff)
+    u8 rhport, tusb_control_request_t const* p_request, u8* pBuff)
 {
     // TODO: implement
     return true;
 }
 
 bool tud_audio_get_req_ep_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request)
+    u8 rhport, tusb_control_request_t const* p_request)
 {
     return false;
 }
 
 bool tud_audio_get_req_itf_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request)
+    u8 rhport, tusb_control_request_t const* p_request)
 {
     return false;
 }
 
 static inline bool HandleEntityRequestClockSource(
-    uint8_t rhport, tusb_control_request_t const* p_request, int sampleRate)
+    u8 rhport, tusb_control_request_t const* p_request, int sampleRate)
 {
-    uint8_t ctrlSel = TU_U16_HIGH(p_request->wValue);
+    u8 ctrlSel = TU_U16_HIGH(p_request->wValue);
 
     switch (ctrlSel) {
     case AUDIO20_CS_CTRL_SAM_FREQ: {
@@ -117,9 +119,9 @@ static inline bool HandleEntityRequestClockSource(
 }
 
 static inline bool HandleEntityRequestClockSelector(
-    uint8_t rhport, tusb_control_request_t const* p_request)
+    u8 rhport, tusb_control_request_t const* p_request)
 {
-    uint8_t ctrlSel = TU_U16_HIGH(p_request->wValue);
+    u8 ctrlSel = TU_U16_HIGH(p_request->wValue);
 
     switch (ctrlSel) {
     case AUDIO20_CX_CTRL_CONTROL:
@@ -134,9 +136,9 @@ static inline bool HandleEntityRequestClockSelector(
 }
 
 bool tud_audio_get_req_entity_cb(
-    uint8_t rhport, tusb_control_request_t const* p_request)
+    u8 rhport, tusb_control_request_t const* p_request)
 {
-    uint8_t entityID = TU_U16_HIGH(p_request->wIndex);
+    u8 entityID = TU_U16_HIGH(p_request->wIndex);
 
     switch (entityID) {
     case EntityNumber::EN_CLK48:
@@ -151,17 +153,17 @@ bool tud_audio_get_req_entity_cb(
 }
 
 void tud_audio_feedback_params_cb(
-    uint8_t func_id, uint8_t alt_itf, 
+    u8 func_id, u8 alt_itf, 
     audio_feedback_params_t* feedback_param)
 {
     feedback_param->method = AUDIO_FEEDBACK_METHOD_DISABLED;
 }
 
-bool tud_audio_tx_done_isr(uint8_t rhport, uint16_t n_bytes_sent, uint8_t func_id, uint8_t ep_in,
-                           uint8_t cur_alt_setting)
+bool tud_audio_tx_done_isr(u8 rhport, u16 n_bytes_sent, u8 func_id, u8 ep_in,
+                           u8 cur_alt_setting)
 {
-    const int SIZE = 6 * 16 * sizeof(uint32_t);
-    static uint32_t num = 0;
+    const int SIZE = 6 * 16 * sizeof(u32);
+    static u32 num = 0;
     ++num;
     num &= 31;
     tud_audio_write(g_sine + (num * SIZE / 4), SIZE);

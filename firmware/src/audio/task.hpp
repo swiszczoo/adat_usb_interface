@@ -1,5 +1,6 @@
 #pragma once
 #include "../freertos_task.hpp"
+#include "../optimize.hpp"
 #include "i2s_dma_driver.hpp"
 
 #include <FreeRTOS.h>
@@ -21,7 +22,7 @@ public:
     [[noreturn]] void TaskEntry();
 
     // Clear appropriate TC flag before calling this function
-    void HandleDmaIsr();
+    OPTIMIZED void HandleDmaIsr();
 
 private:
     static constexpr int I2S2_DMA_RX_STREAM = 3;

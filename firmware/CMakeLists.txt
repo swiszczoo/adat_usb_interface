@@ -23,7 +23,7 @@ file(GLOB_RECURSE SOURCES "src/*")
 add_executable(${PROJECT_NAME}.elf ${SOURCES} ${STARTUP_ASM} ${LINKER_SCRIPT})
 target_include_directories(${PROJECT_NAME}.elf PRIVATE "${PROJECT_BINARY_DIR}")
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE 
-  freertos_kernel stm32f4xx-hal-driver tinyusb)
+  etl::etl freertos_kernel stm32f4xx-hal-driver tinyusb)
 target_compile_definitions(stm32f4xx-hal-driver PUBLIC -DSTM32F429xx)
 
 target_include_directories(tinyusb PUBLIC config)

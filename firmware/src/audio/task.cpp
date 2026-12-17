@@ -40,7 +40,7 @@ static std::int32_t g_rx2[48 * 8];
     while (true) {}
 }
 
-void AudioTask::HandleDmaIsr()
+OPTIMIZED void AudioTask::HandleDmaIsr()
 {
     m_i2s2Driver.TransceiveBuffers(g_sine, g_rx1);
     m_i2s3Driver.TransceiveBuffers(g_sine, g_rx2);
