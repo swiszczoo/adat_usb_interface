@@ -38,6 +38,7 @@ void HardFault_Handler()
 
 void DMA1_Stream4_IRQHandler()
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     LL_DMA_ClearFlag_TC4(DMA1);
     g_audioTask.HandleDmaIsr();
 }

@@ -1,14 +1,18 @@
 #include "descriptors.hpp"
+
+#include "../common/num_types.hpp"
 #include "usb_audio2.hpp"
 
 #include <stm32f4xx.h>
+#include <stm32f4xx_ll_utils.h>
 #include <tusb.h>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <etl/array.h>
+#include <etl/span.h>
 #include <string_view>
 
 namespace {
@@ -29,14 +33,13 @@ enum StringIndex : uint8_t {
     STRID_SERIAL,
     STRID_ADAT_OUT_CH1,
     STRID_ADAT_IN_CH1 = STRID_ADAT_OUT_CH1 + 16,
-    STRID_ = STRID_ADAT_IN_CH1 + 16,
-    STRID_COUNT,
+    STRID_COUNT = STRID_ADAT_IN_CH1 + 16,
 };
 
-constexpr std::array<std::string_view, STRID_COUNT> STRINGS = {
+constexpr etl::array<std::string_view, STRID_COUNT> STRINGS = {
     "", // 0: language id, handled separately
     "RETHERA",
-    "ADAT USB Interface",
+    "RETHERA FB-04 ADAT USB Interface",
     "", // 3: serial, generated from chip UID
     "ADAT OUT CH1",
     "ADAT OUT CH2",
@@ -70,7 +73,6 @@ constexpr std::array<std::string_view, STRID_COUNT> STRINGS = {
     "ADAT IN CH14",
     "ADAT IN CH15",
     "ADAT IN CH16",
-
 };
 
 const tusb_desc_device_t DESC_DEVICE = {
@@ -119,7 +121,7 @@ constexpr uint8_t EPNUM_CDC_IN = 0x82;
 constexpr uint16_t CONFIG_TOTAL_LEN = TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN;
 ;
 // Full speed configuration
-const uint8_t DESC_FS_CONFIGURATION[] = {
+const u8 DESC_FS_CONFIGURATION[] = {
     // config number, interface count, string index, total length, attributes, power (mA)
     TUD_CONFIG_DESCRIPTOR(1, 0, 0, TUD_CONFIG_DESC_LEN, 0x00, 100),
 };
@@ -316,21 +318,27 @@ const tusb_desc_device_qualifier_t DESC_DEVICE_QUALIFIER = {
 // String descriptors
 //--------------------------------------------------------------------+
 
-constexpr uint16_t LANGID_EN_US = 0x0409;
+constexpr u16 LANGID_EN_US = 0x0409;
 constexpr size_t MAX_STRING_CHARS = 32;
 
-uint16_t descString[MAX_STRING_CHARS + 1];
-
-size_t writeSerialNumber(uint16_t* out)
+size_t WriteSerialNumber(etl::span<u16> out)
 {
-    const auto* uid = reinterpret_cast<const uint32_t*>(UID_BASE);
-    constexpr char HEX[] = "0123456789ABCDEF";
+    const etl::array<u32, 3> UID = {
+        LL_GetUID_Word0(),
+        LL_GetUID_Word1(),
+        LL_GetUID_Word2(),
+    };
+
+    static const etl::array<const char, 16> HEX { 
+        '0','1','2','3','4','5','6','7',
+        '8','9','A','B','C','D','E','F',
+    };
 
     size_t count = 0;
     for (size_t word = 0; word < 3; ++word) {
-        uint32_t value = uid[word];
+        uint32_t value = UID[word];
         for (int shift = 28; shift >= 0; shift -= 4) {
-            out[count++] = HEX[(value >> shift) & 0xF];
+            out[count++] = HEX.at((value >> shift) & 0xF);
         }
     }
 
@@ -350,8 +358,9 @@ const uint8_t* tud_descriptor_device_cb()
 
 const uint8_t* tud_descriptor_configuration_cb(uint8_t)
 {
-
-    return (tud_speed_get() == TUSB_SPEED_HIGH) ? reinterpret_cast<const uint8_t*>(&DESC_HS_CONFIGURATION) : DESC_FS_CONFIGURATION;
+    return (tud_speed_get() == TUSB_SPEED_HIGH) 
+        ? reinterpret_cast<const uint8_t*>(&DESC_HS_CONFIGURATION) 
+        : static_cast<const u8*>(DESC_FS_CONFIGURATION);
 }
 
 const uint8_t* tud_descriptor_device_qualifier_cb()
@@ -359,20 +368,24 @@ const uint8_t* tud_descriptor_device_qualifier_cb()
     return reinterpret_cast<const uint8_t*>(&DESC_DEVICE_QUALIFIER);
 }
 
-const uint8_t* tud_descriptor_other_speed_configuration_cb(uint8_t)
+const u8* tud_descriptor_other_speed_configuration_cb(uint8_t)
 {
-    static uint8_t descOtherSpeedConfig[CONFIG_TOTAL_LEN];
+    static etl::array<u8, CONFIG_TOTAL_LEN> descOtherSpeedConfig;
 
-    const uint8_t* source = (tud_speed_get() == TUSB_SPEED_HIGH) ? DESC_FS_CONFIGURATION : reinterpret_cast<const uint8_t*>(&DESC_HS_CONFIGURATION);
+    const u8* source = (tud_speed_get() == TUSB_SPEED_HIGH)
+        ? static_cast<const u8*>(DESC_FS_CONFIGURATION)
+        : reinterpret_cast<const u8*>(&DESC_HS_CONFIGURATION);
 
-    memcpy(descOtherSpeedConfig, source, CONFIG_TOTAL_LEN);
+    memcpy(descOtherSpeedConfig.data(), source, CONFIG_TOTAL_LEN);
     descOtherSpeedConfig[1] = TUSB_DESC_OTHER_SPEED_CONFIG;
 
-    return descOtherSpeedConfig;
+    return descOtherSpeedConfig.data();
 }
 
 const uint16_t* tud_descriptor_string_cb(uint8_t index, uint16_t langid)
 {
+    static etl::array<u16, MAX_STRING_CHARS + 1> descString;
+
     (void)langid;
     size_t charCount = 0;
 
@@ -380,21 +393,21 @@ const uint16_t* tud_descriptor_string_cb(uint8_t index, uint16_t langid)
         descString[1] = LANGID_EN_US;
         charCount = 1;
     } else if (index == STRID_SERIAL) {
-        charCount = writeSerialNumber(&descString[1]);
+        charCount = WriteSerialNumber(descString);
     } else {
         if (index >= STRINGS.size()) {
             return nullptr;
         }
 
-        const auto& str = STRINGS[index];
+        const auto& str = STRINGS.at(index);
         charCount = std::min(str.size(), MAX_STRING_CHARS);
 
         // ASCII -> UTF-16
         for (size_t i = 0; i < charCount; ++i) {
-            descString[1 + i] = static_cast<uint8_t>(str[i]);
+            descString[i + 1] = static_cast<uint8_t>(str[i]);
         }
     }
 
     descString[0] = static_cast<uint16_t>((TUSB_DESC_STRING << 8) | (2 * charCount + 2));
-    return descString;
+    return descString.data();
 }

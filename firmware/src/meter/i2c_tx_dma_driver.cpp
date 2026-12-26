@@ -1,0 +1,160 @@
+#include "i2c_tx_dma_driver.hpp"
+
+#include "../common/dma_flags.hpp"
+
+#include <stm32f4xx_ll_dma.h>
+#include <stm32f4xx_ll_i2c.h>
+#include <stm32f4xx_ll_rcc.h>
+
+#include <cassert>
+
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+static const auto DMA = DMA1;
+
+I2CTxDMADriver::I2CTxDMADriver(I2C_TypeDef* i2c,
+    int dmaChannel, int dmaStream, u32 speedHz)
+    : m_i2cInstance(i2c)
+    , m_speedHz(speedHz)
+    , m_dmaChannel(dmaChannel)
+    , m_dmaStream(dmaStream)
+    , m_transferRequested(false)
+{
+}
+
+static u32 GetAPB1ClockHz()
+{
+    u32 hclkFrequency = SystemCoreClock;
+
+    switch (LL_RCC_GetAPB1Prescaler()) {
+    case LL_RCC_APB1_DIV_1:
+        return hclkFrequency >> 0;
+    case LL_RCC_APB1_DIV_2:
+        return hclkFrequency >> 1;
+    case LL_RCC_APB1_DIV_4:
+        return hclkFrequency >> 2;
+    case LL_RCC_APB1_DIV_8:
+        return hclkFrequency >> 3;
+    case LL_RCC_APB1_DIV_16:
+        return hclkFrequency >> 4;
+    }
+
+    assert(false);
+    return hclkFrequency;
+}
+
+void I2CTxDMADriver::Init()
+{
+    LL_I2C_ConfigSpeed(m_i2cInstance, GetAPB1ClockHz(),
+        m_speedHz, LL_I2C_DUTYCYCLE_2);
+    LL_I2C_ConfigFilters(m_i2cInstance, LL_I2C_ANALOGFILTER_DISABLE, 0);
+    LL_I2C_SetMode(m_i2cInstance, LL_I2C_MODE_I2C);
+
+    LL_DMA_SetMode(DMA, m_dmaStream, LL_DMA_MODE_NORMAL);
+    LL_DMA_SetChannelSelection(DMA, m_dmaStream, m_dmaChannel);
+    LL_DMA_SetStreamPriorityLevel(DMA, m_dmaStream, LL_DMA_PRIORITY_LOW);
+    LL_DMA_SetDataTransferDirection(DMA,
+        m_dmaStream, LL_DMA_DIRECTION_MEMORY_TO_PERIPH);
+    LL_DMA_SetPeriphAddress(DMA,
+        m_dmaStream, reinterpret_cast<uint32_t>(&m_i2cInstance->DR));
+    LL_DMA_SetPeriphIncMode(DMA,
+        m_dmaStream, LL_DMA_PERIPH_NOINCREMENT);
+    LL_DMA_SetMemoryIncMode(DMA,
+        m_dmaStream, LL_DMA_MEMORY_INCREMENT);
+    LL_DMA_SetMemorySize(DMA, m_dmaStream, LL_DMA_MDATAALIGN_BYTE);
+    LL_DMA_SetPeriphSize(DMA, m_dmaStream, LL_DMA_PDATAALIGN_BYTE);
+
+    LL_I2C_EnableDMAReq_TX(m_i2cInstance);
+}
+
+void I2CTxDMADriver::Enable()
+{
+    LL_I2C_Enable(m_i2cInstance);
+}
+
+void I2CTxDMADriver::Disable()
+{
+    LL_I2C_Disable(m_i2cInstance);
+}
+
+bool I2CTxDMADriver::TransmitBytes(u8 slaveAddress, etl::span<const u8> memoryBlock)
+{
+    if (m_transferRequested) {
+        FinishTransfer();
+    }
+
+    LL_DMA_SetMemoryAddress(DMA, m_dmaStream, DMAAddr(memoryBlock.data()));
+    LL_DMA_SetDataLength(DMA, m_dmaStream, memoryBlock.size());
+
+    LL_I2C_GenerateStartCondition(m_i2cInstance);
+
+    // Wait for the start condition
+    while (!LL_I2C_IsActiveFlag_SB(m_i2cInstance)) { }
+
+    // Transmit slave address
+    LL_I2C_TransmitData8(m_i2cInstance, slaveAddress);
+
+    // Wait for the address to be transmitted
+    while (
+        !LL_I2C_IsActiveFlag_ADDR(m_i2cInstance)
+        && !LL_I2C_IsActiveFlag_AF(m_i2cInstance)) { }
+
+    // If NACK was received
+    if (LL_I2C_IsActiveFlag_AF(m_i2cInstance)) {
+        LL_I2C_ClearFlag_AF(m_i2cInstance);
+        LL_I2C_GenerateStopCondition(m_i2cInstance);
+        return false;
+    }
+
+    LL_DMA_EnableStream(DMA, m_dmaStream);
+    m_transferRequested = true;
+
+    // Clear ADDR flag by reading SR2
+    if (!LL_I2C_IsActiveFlag_MSL(m_i2cInstance)) {
+        LL_DMA_DisableStream(DMA, m_dmaStream);
+        LL_I2C_ClearFlag_ARLO(m_i2cInstance);
+        LL_I2C_GenerateStopCondition(m_i2cInstance);
+        return false;
+    }
+
+    return true;
+}
+
+bool I2CTxDMADriver::IsTransferInProgress()
+{
+    return LL_DMA_IsEnabledStream(DMA, m_dmaStream);
+}
+
+void I2CTxDMADriver::WaitForTransferEnd()
+{
+    while (IsTransferInProgress())
+        ;
+}
+
+bool I2CTxDMADriver::FinishTransfer()
+{
+    WaitForTransferEnd();
+
+    if (IsDMATEFlagSet(DMA, m_dmaStream)) {
+        m_transferRequested = false;
+        ClearDMATEFlag(DMA, m_dmaStream);
+        LL_I2C_GenerateStopCondition(m_i2cInstance);
+        LL_I2C_ClearFlag_BERR(m_i2cInstance);
+        LL_I2C_ClearFlag_AF(m_i2cInstance);
+        LL_I2C_ClearFlag_ARLO(m_i2cInstance);
+        return false;
+    }
+
+    if (IsDMATCFlagSet(DMA, m_dmaStream)) {
+        m_transferRequested = false;
+        ClearDMATCFlag(DMA, m_dmaStream);
+
+        // Wait for the last byte to be sent over wire
+        while (!LL_I2C_IsActiveFlag_BTF(m_i2cInstance)) {}
+
+        LL_I2C_GenerateStopCondition(m_i2cInstance);
+        return true;
+    }
+    
+    assert(false);
+    return false;
+}

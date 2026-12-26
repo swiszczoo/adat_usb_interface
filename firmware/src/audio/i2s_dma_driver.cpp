@@ -1,10 +1,11 @@
 #include "i2s_dma_driver.hpp"
 
+#include "../common/dma_flags.hpp"
+
 #include <stm32f4xx_ll_dma.h>
 #include <stm32f4xx_ll_spi.h>
 
 #include <array>
-#include <cassert>
 #include <cstdint>
 
 const std::array<uint32_t, 8> DMA_CHANNEL = {
@@ -17,6 +18,9 @@ const std::array<uint32_t, 8> DMA_CHANNEL = {
     LL_DMA_CHANNEL_6,
     LL_DMA_CHANNEL_7,
 };
+
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+static const auto DMA = DMA1;
 
 I2SDMADriver::I2SDMADriver(SPI_TypeDef* mainInstance, SPI_TypeDef* extInstance, 
     int dmaRxChannel, int dmaTxChannel,
@@ -42,37 +46,37 @@ void I2SDMADriver::Init()
     LL_I2S_SetTransferMode(m_extInstance, LL_I2S_MODE_SLAVE_TX);
     LL_I2S_EnableDMAReq_TX(m_extInstance);
 
-    LL_DMA_SetMode(DMA1, m_dmaRxStream, LL_DMA_MODE_NORMAL);
-    LL_DMA_SetChannelSelection(DMA1, 
+    LL_DMA_SetMode(DMA, m_dmaRxStream, LL_DMA_MODE_NORMAL);
+    LL_DMA_SetChannelSelection(DMA, 
         m_dmaRxStream, DMA_CHANNEL.at(m_dmaRxChannel));
-    LL_DMA_SetStreamPriorityLevel(DMA1, 
+    LL_DMA_SetStreamPriorityLevel(DMA, 
         m_dmaRxStream, LL_DMA_PRIORITY_VERYHIGH);
-    LL_DMA_SetDataTransferDirection(DMA1, 
+    LL_DMA_SetDataTransferDirection(DMA, 
         m_dmaRxStream, LL_DMA_DIRECTION_PERIPH_TO_MEMORY);
-    LL_DMA_SetPeriphAddress(DMA1, 
-        m_dmaRxStream, reinterpret_cast<uint32_t>(&m_mainInstance->DR));
-    LL_DMA_SetPeriphIncMode(DMA1, 
+    LL_DMA_SetPeriphAddress(DMA, 
+        m_dmaRxStream, DMAAddr(&m_mainInstance->DR));
+    LL_DMA_SetPeriphIncMode(DMA, 
         m_dmaRxStream, LL_DMA_PERIPH_NOINCREMENT);
-    LL_DMA_SetMemoryIncMode(DMA1, 
+    LL_DMA_SetMemoryIncMode(DMA, 
         m_dmaRxStream, LL_DMA_MEMORY_INCREMENT);
-    LL_DMA_SetMemorySize(DMA1, m_dmaRxStream, LL_DMA_MDATAALIGN_HALFWORD);
-    LL_DMA_SetPeriphSize(DMA1, m_dmaRxStream, LL_DMA_PDATAALIGN_HALFWORD);
+    LL_DMA_SetMemorySize(DMA, m_dmaRxStream, LL_DMA_MDATAALIGN_HALFWORD);
+    LL_DMA_SetPeriphSize(DMA, m_dmaRxStream, LL_DMA_PDATAALIGN_HALFWORD);
 
-    LL_DMA_SetMode(DMA1, m_dmaTxStream, LL_DMA_MODE_NORMAL);
-    LL_DMA_SetChannelSelection(DMA1, 
+    LL_DMA_SetMode(DMA, m_dmaTxStream, LL_DMA_MODE_NORMAL);
+    LL_DMA_SetChannelSelection(DMA, 
         m_dmaTxStream, DMA_CHANNEL.at(m_dmaTxChannel));
-    LL_DMA_SetStreamPriorityLevel(DMA1, 
+    LL_DMA_SetStreamPriorityLevel(DMA, 
         m_dmaTxStream, LL_DMA_PRIORITY_VERYHIGH);
-    LL_DMA_SetDataTransferDirection(DMA1, 
+    LL_DMA_SetDataTransferDirection(DMA, 
         m_dmaTxStream, LL_DMA_DIRECTION_MEMORY_TO_PERIPH);
-    LL_DMA_SetPeriphAddress(DMA1, 
-        m_dmaTxStream, reinterpret_cast<uint32_t>(&m_extInstance->DR));
-    LL_DMA_SetPeriphIncMode(DMA1, 
+    LL_DMA_SetPeriphAddress(DMA, 
+        m_dmaTxStream, DMAAddr(&m_extInstance->DR));
+    LL_DMA_SetPeriphIncMode(DMA, 
         m_dmaTxStream, LL_DMA_PERIPH_NOINCREMENT);
-    LL_DMA_SetMemoryIncMode(DMA1, 
+    LL_DMA_SetMemoryIncMode(DMA, 
         m_dmaTxStream, LL_DMA_MEMORY_INCREMENT);
-    LL_DMA_SetMemorySize(DMA1, m_dmaTxStream, LL_DMA_MDATAALIGN_HALFWORD);
-    LL_DMA_SetPeriphSize(DMA1, m_dmaTxStream, LL_DMA_PDATAALIGN_HALFWORD);
+    LL_DMA_SetMemorySize(DMA, m_dmaTxStream, LL_DMA_MDATAALIGN_HALFWORD);
+    LL_DMA_SetPeriphSize(DMA, m_dmaTxStream, LL_DMA_PDATAALIGN_HALFWORD);
 }
 
 void I2SDMADriver::Enable()
@@ -89,15 +93,15 @@ void I2SDMADriver::Disable()
 
 void I2SDMADriver::EnableDmaInterrupt()
 {
-    LL_DMA_EnableIT_TC(DMA1, m_dmaTxStream);
+    LL_DMA_EnableIT_TC(DMA, m_dmaTxStream);
 }
 
 OPTIMIZED void I2SDMADriver::TransceiveBuffersImpl(u32 txPtr, u32 rxPtr, u32 size)
 {
-    LL_DMA_SetMemoryAddress(DMA1, m_dmaRxStream, rxPtr);
-    LL_DMA_SetMemoryAddress(DMA1, m_dmaTxStream, txPtr);
-    LL_DMA_SetDataLength(DMA1, m_dmaRxStream, size);
-    LL_DMA_SetDataLength(DMA1, m_dmaTxStream, size);
-    LL_DMA_EnableStream(DMA1, m_dmaRxStream);
-    LL_DMA_EnableStream(DMA1, m_dmaTxStream);
+    LL_DMA_SetMemoryAddress(DMA, m_dmaRxStream, rxPtr);
+    LL_DMA_SetMemoryAddress(DMA, m_dmaTxStream, txPtr);
+    LL_DMA_SetDataLength(DMA, m_dmaRxStream, size);
+    LL_DMA_SetDataLength(DMA, m_dmaTxStream, size);
+    LL_DMA_EnableStream(DMA, m_dmaRxStream);
+    LL_DMA_EnableStream(DMA, m_dmaTxStream);
 }

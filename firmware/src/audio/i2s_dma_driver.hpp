@@ -1,6 +1,6 @@
 #pragma once
-#include "../num_types.hpp"
-#include "../optimize.hpp"
+#include "../common/num_types.hpp"
+#include "../common/optimize.hpp"
 #include <stm32f4xx.h>
 
 #include <etl/span.h>
