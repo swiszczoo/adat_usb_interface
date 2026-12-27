@@ -24,7 +24,9 @@ public:
     [[noreturn]] void TaskEntry();
 
     // Clear appropriate TC flag before calling this function
-    OPTIMIZED void HandleDmaIsr();
+    OPTIMIZED void HandleTxDmaIsr();
+    OPTIMIZED void HandleRxDmaIsr();
+
 
 private:
     static constexpr int I2S2_DMA_RX_STREAM = 3;

@@ -29,6 +29,10 @@ static void SystemClock_Config()
     while (LL_FLASH_GetLatency() != LL_FLASH_LATENCY_5) {
     }
 
+    LL_FLASH_EnableInstCache();
+    LL_FLASH_EnableDataCache();
+    LL_FLASH_EnablePrefetch();
+
     LL_PWR_SetRegulVoltageScaling(LL_PWR_REGU_VOLTAGE_SCALE1);
     LL_PWR_EnableOverDriveMode();
     LL_RCC_HSE_Enable();
