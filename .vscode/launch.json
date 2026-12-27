@@ -17,7 +17,39 @@
                 "samplesPerSecond": 5
             },
             "serverArgs": [ "-c gdb_breakpoint_override hard"],
-            "svdFile": "firmware/svd/STM32F429.svd"
+            "svdFile": "firmware/svd/STM32F429.svd",
+            "swoConfig": {
+                "enabled": true,
+                "cpuFrequency": 180000000,
+                "source": "probe",
+                "swoFrequency": 2000000,
+                "decoders": [
+                    {
+                        "label": "Test",
+                        "type": "graph",
+                        "port": 1,
+                        "encoding": "float",
+                        "graphId": "1"
+                    }
+                ]
+            },
+            "graphConfig": [
+                {
+                    "type": "realtime",
+                    "label": "Test",
+                    "annotate": false,
+                    "timespan": 10,
+                    "minimum": -1,
+                    "maximum": 1,
+                    "plots": [
+                        {
+                            "graphId": "1",
+                            "color": "#ff0000",
+                            "label": "Test"
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

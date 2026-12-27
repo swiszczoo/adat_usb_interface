@@ -24,8 +24,7 @@ enum StatusLed : u8 {
 
 MeterTask::MeterTask()
     : FreeRTOSTask(*this)
-    , m_i2cDriver(I2C, I2C_DMA_TX_CHANNEL, I2C_DMA_TX_STREAM, 
-        I2CTxDMADriver::SPEED_STANDARD_MODE)
+    , m_i2cDriver(I2C, I2C_DMA_TX_CHANNEL, I2C_DMA_TX_STREAM, 50000)
     , m_inputBoardDriver(m_i2cDriver, INPUT_BOARD_I2C_ADDRESS)
     , m_outputBoardDriver(m_i2cDriver, OUTPUT_BOARD_I2C_ADDRESS)
     , m_displayState({})

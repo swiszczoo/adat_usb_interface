@@ -34,11 +34,44 @@ static i32 g_sine[6 * 16 * 32];
 
     while (true) {
         tud_task();
-
-        if (tud_audio_available()) {
-            u16 retSize = tud_audio_read(g_kupsko, 1024);
-        }
+        ReadSamplesFromHost();
+        SetFeedbackEndpoint();
     }
+}
+
+void UsbTask::ReadSamplesFromHost()
+{
+    static constexpr u32 CHUNK_SIZE = AudioBuffer::CHANNELS_PER_BUFFER * sizeof(u32);
+
+    u32 bytesToRead = tud_audio_available();
+    u32 sampleCount = bytesToRead / 16 / sizeof(u32);
+
+    if (sampleCount == 0) {
+        return;
+    }
+
+    auto [ch1_8, ch9_16] = m_buffer.GetOutSamplesWritePtr(sampleCount);
+
+    if (!ch1_8) {
+        return;
+    }
+
+    while (bytesToRead > 0) {
+        tud_audio_read(ch1_8, CHUNK_SIZE);
+        tud_audio_read(ch9_16, CHUNK_SIZE);
+
+        ch1_8 += AudioBuffer::CHANNELS_PER_BUFFER;
+        ch9_16 += AudioBuffer::CHANNELS_PER_BUFFER;
+        bytesToRead -= 2 * CHUNK_SIZE;
+    }
+
+    m_buffer.NotifyOutSamplesWritten(sampleCount);
+}
+
+void UsbTask::SetFeedbackEndpoint()
+{
+    m_buffer.UpdateOutputFeedbackValue();
+    tud_audio_fb_set(m_buffer.GetOutputFeedbackEndpointValue());
 }
 
 extern "C" {

@@ -1,5 +1,6 @@
 #include "hardware.hpp"
 
+#include "audio/audio_buffer.hpp"
 #include "audio/task.hpp"
 #include "meter/task.hpp"
 #include "usb/task.hpp"
@@ -10,10 +11,15 @@
 #include <task.h>
 
 // NOLINTBEGIN(*global-variables*)
+static AudioBuffer g_audioBuffer;
+
 static AudioTask g_audioTask;
 static MeterTask g_meterTask;
-static UsbTask g_usbTask;
+static UsbTask g_usbTask { g_audioBuffer };
 // NOLINTEND(*global-variables*)
+
+static constexpr int I2S2_DMA_RX_STREAM = 3;
+static constexpr int I2S2_DMA_TX_STREAM = 4;
 
 int main()
 {
@@ -29,6 +35,9 @@ int main()
     NVIC_EnableIRQ(DMA1_Stream3_IRQn);
     NVIC_SetPriority(DMA1_Stream3_IRQn, 0);
 
+    g_audioBuffer.SetI2SDmaStreams(
+        I2S2_DMA_RX_STREAM, I2S2_DMA_TX_STREAM);
+
     g_audioTask.CreateTask(3, "Audio Task");
     g_meterTask.CreateTask(1, "Meter Task");
     g_usbTask.CreateTask(2, "Usb Task");
@@ -43,14 +52,18 @@ extern "C" {
 
 void HardFault_Handler()
 {
-    while (true) {}
+    while (true) { }
 }
 
-//MCU -> periph transfer complete
+// MCU -> periph transfer complete
 OPTIMIZED void DMA1_Stream4_IRQHandler()
 {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     LL_DMA_ClearFlag_TC4(DMA1);
+
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+    LL_DMA_ClearFlag_TC5(DMA1);
+
     g_audioTask.HandleTxDmaIsr();
 }
 
@@ -58,7 +71,10 @@ OPTIMIZED void DMA1_Stream3_IRQHandler()
 {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     LL_DMA_ClearFlag_TC3(DMA1);
+
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+    LL_DMA_ClearFlag_TC0(DMA1);
+
     g_audioTask.HandleRxDmaIsr();
 }
-
 }
