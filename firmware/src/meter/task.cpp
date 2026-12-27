@@ -24,7 +24,8 @@ enum StatusLed : u8 {
 
 MeterTask::MeterTask()
     : FreeRTOSTask(*this)
-    , m_i2cDriver(I2C, I2C_DMA_TX_CHANNEL, I2C_DMA_TX_STREAM)
+    , m_i2cDriver(I2C, I2C_DMA_TX_CHANNEL, I2C_DMA_TX_STREAM, 
+        I2CTxDMADriver::SPEED_STANDARD_MODE)
     , m_inputBoardDriver(m_i2cDriver, INPUT_BOARD_I2C_ADDRESS)
     , m_outputBoardDriver(m_i2cDriver, OUTPUT_BOARD_I2C_ADDRESS)
     , m_displayState({})
@@ -99,7 +100,7 @@ void MeterTask::RenderDisplay(DisplayState& state)
     state.inputMeters[1] = VuMeterFullBar(1);
     state.inputMeters[2] = VuMeterFullBar(2);
     state.inputMeters[3] = VuMeterFullBar(3);
-    state.inputMeters[4] = VuMeterFullBar(4);
+    state.inputMeters[4] = VuMeterFullBar(4) | VuMeterSingleStripe(7);
     state.inputMeters[5] = VuMeterFullBar(5);
     state.inputMeters[6] = VuMeterFullBar(6);
     state.inputMeters[7] = VuMeterFullBar(7);
@@ -144,8 +145,10 @@ static inline void MapMetersToDriverBuffer(
         int bit = (7 - com);
 
         for (int row = 0; row < 10; ++row) {
-            buffer[row] |= (meters[com] & (1 << row)) ? (1 << bit) : 0;
-            buffer[row + 10] |= (meters[com + 8] & (1 << row)) ? (1 << bit) : 0;
+            int outRow = 9 - row;
+
+            buffer[outRow] |= (meters[com] & (1 << row)) ? (1 << bit) : 0;
+            buffer[outRow + 10] |= (meters[com + 8] & (1 << row)) ? (1 << bit) : 0;
         }
     }
 }

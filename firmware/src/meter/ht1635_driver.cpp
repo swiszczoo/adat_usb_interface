@@ -14,7 +14,10 @@ HT1635Driver::HT1635Driver(I2CTxDMADriver& driver, u8 slaveAddress)
     m_bufferFirst.command = WRITE_RAM_COMMAND;
     m_bufferSecond.command = WRITE_RAM_COMMAND;
 
-    static_assert(sizeof(HT1635Driver::WriteBufferWithCommand) == 45, 
+    m_bufferFirst.address = 0;
+    m_bufferSecond.address = 0;
+
+    static_assert(sizeof(HT1635Driver::WriteBufferWithCommand) == 46, 
         "invalid WriteBufferWithCommand size");
 }
 

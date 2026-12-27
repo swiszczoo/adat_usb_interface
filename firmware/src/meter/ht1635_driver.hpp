@@ -70,7 +70,8 @@ public:
 
 private:
     struct __attribute__((__packed__)) WriteBufferWithCommand {
-        uint8_t command;
+        u8 command;
+        u8 address;
         etl::array<u8, 44> ram;
     };
 

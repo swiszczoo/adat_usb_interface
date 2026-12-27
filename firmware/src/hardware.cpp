@@ -14,9 +14,9 @@
 inline void GPIOSetAlternateFunction(const Pin& pin, u16 af)
 {
     if (pin.pin < LL_GPIO_PIN_8) {
-        LL_GPIO_SetAFPin_0_7(pin.port, pin.pin, LL_GPIO_AF_10);
+        LL_GPIO_SetAFPin_0_7(pin.port, pin.pin, af);
     } else {
-        LL_GPIO_SetAFPin_8_15(pin.port, pin.pin, LL_GPIO_AF_10);
+        LL_GPIO_SetAFPin_8_15(pin.port, pin.pin, af);
     }
 }
 

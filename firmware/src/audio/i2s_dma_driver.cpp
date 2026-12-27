@@ -8,7 +8,7 @@
 #include <array>
 #include <cstdint>
 
-const std::array<uint32_t, 8> DMA_CHANNEL = {
+static const std::array<uint32_t, 8> DMA_CHANNEL = {
     LL_DMA_CHANNEL_0,
     LL_DMA_CHANNEL_1,
     LL_DMA_CHANNEL_2,

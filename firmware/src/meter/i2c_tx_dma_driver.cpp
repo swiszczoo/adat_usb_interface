@@ -11,6 +11,17 @@
 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
 static const auto DMA = DMA1;
 
+static const std::array<uint32_t, 8> DMA_CHANNEL = {
+    LL_DMA_CHANNEL_0,
+    LL_DMA_CHANNEL_1,
+    LL_DMA_CHANNEL_2,
+    LL_DMA_CHANNEL_3,
+    LL_DMA_CHANNEL_4,
+    LL_DMA_CHANNEL_5,
+    LL_DMA_CHANNEL_6,
+    LL_DMA_CHANNEL_7,
+};
+
 I2CTxDMADriver::I2CTxDMADriver(I2C_TypeDef* i2c,
     int dmaChannel, int dmaStream, u32 speedHz)
     : m_i2cInstance(i2c)
@@ -50,12 +61,12 @@ void I2CTxDMADriver::Init()
     LL_I2C_SetMode(m_i2cInstance, LL_I2C_MODE_I2C);
 
     LL_DMA_SetMode(DMA, m_dmaStream, LL_DMA_MODE_NORMAL);
-    LL_DMA_SetChannelSelection(DMA, m_dmaStream, m_dmaChannel);
+    LL_DMA_SetChannelSelection(DMA, m_dmaStream, DMA_CHANNEL.at(m_dmaChannel));
     LL_DMA_SetStreamPriorityLevel(DMA, m_dmaStream, LL_DMA_PRIORITY_LOW);
     LL_DMA_SetDataTransferDirection(DMA,
         m_dmaStream, LL_DMA_DIRECTION_MEMORY_TO_PERIPH);
     LL_DMA_SetPeriphAddress(DMA,
-        m_dmaStream, reinterpret_cast<uint32_t>(&m_i2cInstance->DR));
+        m_dmaStream, DMAAddr(&m_i2cInstance->DR));
     LL_DMA_SetPeriphIncMode(DMA,
         m_dmaStream, LL_DMA_PERIPH_NOINCREMENT);
     LL_DMA_SetMemoryIncMode(DMA,
