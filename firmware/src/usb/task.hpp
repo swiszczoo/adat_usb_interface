@@ -1,5 +1,5 @@
 #pragma once
-#include "../freertos_task.hpp"
+#include "../common/freertos_task.hpp"
 
 #include <FreeRTOS.h>
 #include <task.h>

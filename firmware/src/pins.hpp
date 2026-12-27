@@ -38,5 +38,7 @@ extern const Pin I2S3_BCLK;
 extern const Pin I2S3_LRCLK;
 extern const Pin I2S3_MISO;
 extern const Pin I2S3_MOSI;
+extern const Pin I2C1_SCL;
+extern const Pin I2C1_SDA;
 
 }

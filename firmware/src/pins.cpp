@@ -1,5 +1,7 @@
 #include "pins.hpp"
 
+// NOLINTBEGIN(cppcoreguidelines-pro-type-cstyle-cast)
+
 namespace Pins {
 
 const Pin ULPI_D0 = { GPIOA, LL_GPIO_PIN_3 };
@@ -31,5 +33,9 @@ const Pin I2S3_BCLK = { GPIOC, LL_GPIO_PIN_10 };
 const Pin I2S3_LRCLK = { GPIOA, LL_GPIO_PIN_4 };
 const Pin I2S3_MISO = { GPIOC, LL_GPIO_PIN_11 };
 const Pin I2S3_MOSI = { GPIOC, LL_GPIO_PIN_12 };
+const Pin I2C1_SCL = { GPIOB, LL_GPIO_PIN_6 };
+const Pin I2C1_SDA = { GPIOB, LL_GPIO_PIN_7 };
 
 }
+
+// NOLINTEND(cppcoreguidelines-pro-type-cstyle-cast)

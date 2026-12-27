@@ -1,6 +1,6 @@
 #pragma once
-#include "../freertos_task.hpp"
-#include "../optimize.hpp"
+#include "../common/freertos_task.hpp"
+#include "../common/optimize.hpp"
 #include "i2s_dma_driver.hpp"
 
 #include <FreeRTOS.h>
@@ -10,9 +10,11 @@ class AudioTask : public FreeRTOSTask<AudioTask, 512> {
 public:
     AudioTask()
         : FreeRTOSTask(*this)
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
         , m_i2s2Driver(SPI2, I2S2ext, 
             I2S2_DMA_RX_CHANNEL, I2S2_DMA_TX_CHANNEL, 
             I2S2_DMA_RX_STREAM, I2S2_DMA_TX_STREAM)
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
         , m_i2s3Driver(SPI3, I2S3ext, 
             I2S3_DMA_RX_CHANNEL, I2S3_DMA_TX_CHANNEL, 
             I2S3_DMA_RX_STREAM, I2S3_DMA_TX_STREAM)

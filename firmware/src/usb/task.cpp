@@ -1,6 +1,6 @@
 #include "task.hpp"
 
-#include "../num_types.hpp"
+#include "../common/num_types.hpp"
 #include "descriptors.hpp"
 
 #include <stm32f4xx.h>
