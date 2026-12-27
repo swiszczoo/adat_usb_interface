@@ -50,14 +50,8 @@ void HardFault_Handler()
 OPTIMIZED void DMA1_Stream4_IRQHandler()
 {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
-    u32 start = DWT->CYCCNT;
-
     LL_DMA_ClearFlag_TC4(DMA1);
-    volatile u32 middle = DWT->CYCCNT - start;
     g_audioTask.HandleTxDmaIsr();
-
-    volatile u32 time = DWT->CYCCNT - start;
-    __asm("bkpt #0");
 }
 
 OPTIMIZED void DMA1_Stream3_IRQHandler()
@@ -66,7 +60,5 @@ OPTIMIZED void DMA1_Stream3_IRQHandler()
     LL_DMA_ClearFlag_TC3(DMA1);
     g_audioTask.HandleRxDmaIsr();
 }
-
-
 
 }
