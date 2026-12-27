@@ -20,6 +20,11 @@ HT1635Driver::HT1635Driver(I2CTxDMADriver& driver, u8 slaveAddress)
 
 bool HT1635Driver::Enable()
 {
+    bool result = SendDisplayDataAndSwapBuffers();
+    if (!result) {
+        return false;
+    }
+
     return SetChipMode(ChipMode::OSCILLATOR_ON_LED_ON);
 }
 
