@@ -15,16 +15,22 @@ public:
     void Enable();
     void Disable();
 
-    void EnableDmaInterrupt();
-    inline void TransceiveBuffers(etl::span<i32> tx, etl::span<i32> rx)
+    void EnableDmaInterrupts();
+
+    OPTIMIZED inline void ReceiveBuffer(etl::span<i32> rx)
     {
-        TransceiveBuffersImpl(
-            reinterpret_cast<u32>(tx.data()), 
-            reinterpret_cast<u32>(rx.data()), tx.size());
+        ReceiveBufferImpl(
+            reinterpret_cast<u32>(rx.data()), 2 * rx.size());
+    }
+
+    OPTIMIZED inline void TransferBuffer(etl::span<i32> tx)
+    {
+        TransferBufferImpl(reinterpret_cast<u32>(tx.data()), 2 * tx.size());
     }
 
 private:
-    OPTIMIZED void TransceiveBuffersImpl(u32 txPtr, u32 rxPtr, u32 size);
+    OPTIMIZED void ReceiveBufferImpl(u32 rxPtr, u32 size);
+    OPTIMIZED void TransferBufferImpl(u32 txPtr, u32 size);
 
     SPI_TypeDef* m_mainInstance;
     SPI_TypeDef* m_extInstance;

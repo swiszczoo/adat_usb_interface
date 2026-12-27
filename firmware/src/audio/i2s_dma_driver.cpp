@@ -91,17 +91,22 @@ void I2SDMADriver::Disable()
     LL_I2S_Disable(m_extInstance);
 }
 
-void I2SDMADriver::EnableDmaInterrupt()
+void I2SDMADriver::EnableDmaInterrupts()
 {
     LL_DMA_EnableIT_TC(DMA, m_dmaTxStream);
+    LL_DMA_EnableIT_TC(DMA, m_dmaRxStream);
 }
 
-OPTIMIZED void I2SDMADriver::TransceiveBuffersImpl(u32 txPtr, u32 rxPtr, u32 size)
+OPTIMIZED void I2SDMADriver::ReceiveBufferImpl(u32 rxPtr, u32 size)
 {
     LL_DMA_SetMemoryAddress(DMA, m_dmaRxStream, rxPtr);
-    LL_DMA_SetMemoryAddress(DMA, m_dmaTxStream, txPtr);
     LL_DMA_SetDataLength(DMA, m_dmaRxStream, size);
-    LL_DMA_SetDataLength(DMA, m_dmaTxStream, size);
     LL_DMA_EnableStream(DMA, m_dmaRxStream);
+}
+
+OPTIMIZED void I2SDMADriver::TransferBufferImpl(u32 txPtr, u32 size)
+{
+    LL_DMA_SetMemoryAddress(DMA, m_dmaTxStream, txPtr);
+    LL_DMA_SetDataLength(DMA, m_dmaTxStream, size);
     LL_DMA_EnableStream(DMA, m_dmaTxStream);
 }

@@ -16,7 +16,7 @@ static std::int32_t g_rx2[48 * 8];
     m_i2s2Driver.Init();
     m_i2s3Driver.Init();
 
-    m_i2s2Driver.EnableDmaInterrupt();
+    m_i2s2Driver.EnableDmaInterrupts();
 
     for (int i = 0; i < 48; ++i) {
         g_sine[8 * i] = sinf(i / 48.f * 2 * M_PI) * (float)((1L << 29));
@@ -27,8 +27,10 @@ static std::int32_t g_rx2[48 * 8];
         }
     }
 
-    m_i2s2Driver.TransceiveBuffers(g_sine, g_rx1);
-    m_i2s3Driver.TransceiveBuffers(g_sine, g_rx2);
+    m_i2s2Driver.TransferBuffer(g_sine);
+    m_i2s3Driver.TransferBuffer(g_sine);
+    m_i2s2Driver.ReceiveBuffer(g_rx1);
+    m_i2s3Driver.ReceiveBuffer(g_rx2);
 
     m_i2s2Driver.Enable();
     m_i2s3Driver.Enable();
@@ -40,9 +42,15 @@ static std::int32_t g_rx2[48 * 8];
     while (true) {}
 }
 
-OPTIMIZED void AudioTask::HandleDmaIsr()
+OPTIMIZED void AudioTask::HandleTxDmaIsr()
 {
-    m_i2s2Driver.TransceiveBuffers(g_sine, g_rx1);
-    m_i2s3Driver.TransceiveBuffers(g_sine, g_rx2);
+    m_i2s2Driver.TransferBuffer(g_sine);
+    m_i2s3Driver.TransferBuffer(g_sine);
+}
+
+OPTIMIZED void AudioTask::HandleRxDmaIsr()
+{
+    m_i2s2Driver.ReceiveBuffer(g_rx1);
+    m_i2s3Driver.ReceiveBuffer(g_rx2);
 }
 
