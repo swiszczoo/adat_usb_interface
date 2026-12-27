@@ -11,6 +11,17 @@ static constexpr int I2C_DMA_TX_STREAM = 6;
 static constexpr u8 INPUT_BOARD_I2C_ADDRESS = 0xD0;
 static constexpr u8 OUTPUT_BOARD_I2C_ADDRESS = 0xD2;
 
+static constexpr char MARQUEE_TEXT[] = "RETHERA 07.01.2027 KONCERT WSTEP FREE";
+static constexpr TickType_t MARQUEE_STEP_PERIOD = pdMS_TO_TICKS(70);
+
+// Invisible columns between the boards, so that the text keeps its shape
+// while crossing the physical gap on the front panel
+static constexpr int BOARD_GAP_COLUMNS = 3;
+static constexpr int OUTPUT_BOARD_FIRST_COLUMN
+    = MeterTask::CHANNEL_COUNT + BOARD_GAP_COLUMNS;
+static constexpr int MARQUEE_VIEW_WIDTH
+    = OUTPUT_BOARD_FIRST_COLUMN + MeterTask::CHANNEL_COUNT;
+
 enum StatusLed : u8 {
     STATUS_POWER = (1 << 7), ///< Power on
     STATUS_READY = (1 << 6), ///< Ready to work (PLL locked)
@@ -29,6 +40,7 @@ MeterTask::MeterTask()
     , m_inputBoardDriver(m_i2cDriver, INPUT_BOARD_I2C_ADDRESS)
     , m_outputBoardDriver(m_i2cDriver, OUTPUT_BOARD_I2C_ADDRESS)
     , m_displayState({})
+    , m_marquee(MARQUEE_TEXT, MARQUEE_VIEW_WIDTH)
 {
 }
 
@@ -65,9 +77,14 @@ void MeterTask::TaskEntry()
         Trap();
     }
 
+    TickType_t lastWakeTime = xTaskGetTickCount();
+
     while (true) {
         RenderDisplay(m_displayState);
         MapStateToDriverBuffers(m_displayState);
+        m_marquee.Advance();
+
+        vTaskDelayUntil(&lastWakeTime, MARQUEE_STEP_PERIOD);
     }
 }
 
@@ -96,39 +113,11 @@ void MeterTask::RenderDisplay(DisplayState& state)
 {
     // TODO: add real logic for determining display contents
 
-    state.inputMeters[0] = VuMeterFullBar(0);
-    state.inputMeters[1] = VuMeterFullBar(1);
-    state.inputMeters[2] = VuMeterFullBar(2);
-    state.inputMeters[3] = VuMeterFullBar(3);
-    state.inputMeters[4] = VuMeterFullBar(4) | VuMeterSingleStripe(7);
-    state.inputMeters[5] = VuMeterFullBar(5);
-    state.inputMeters[6] = VuMeterFullBar(6);
-    state.inputMeters[7] = VuMeterFullBar(7);
-    state.inputMeters[8] = VuMeterFullBar(8);
-    state.inputMeters[9] = VuMeterFullBar(9);
-    state.inputMeters[10] = VuMeterFullBar(10);
-    state.inputMeters[11] = VuMeterFullBar(9);
-    state.inputMeters[12] = VuMeterFullBar(8);
-    state.inputMeters[13] = VuMeterFullBar(7);
-    state.inputMeters[14] = VuMeterFullBar(6);
-    state.inputMeters[15] = VuMeterFullBar(5);
-
-    state.outputMeters[0] = VuMeterSingleStripe(0);
-    state.outputMeters[1] = VuMeterSingleStripe(1);
-    state.outputMeters[2] = VuMeterSingleStripe(2);
-    state.outputMeters[3] = VuMeterSingleStripe(3);
-    state.outputMeters[4] = VuMeterSingleStripe(4);
-    state.outputMeters[5] = VuMeterSingleStripe(5);
-    state.outputMeters[6] = VuMeterSingleStripe(6);
-    state.outputMeters[7] = VuMeterSingleStripe(7);
-    state.outputMeters[8] = VuMeterSingleStripe(8);
-    state.outputMeters[9] = VuMeterSingleStripe(9);
-    state.outputMeters[10] = VuMeterSingleStripe(10);
-    state.outputMeters[11] = VuMeterSingleStripe(9);
-    state.outputMeters[12] = VuMeterSingleStripe(8);
-    state.outputMeters[13] = VuMeterSingleStripe(7);
-    state.outputMeters[14] = VuMeterSingleStripe(6);
-    state.outputMeters[15] = VuMeterSingleStripe(5);
+    for (int i = 0; i < CHANNEL_COUNT; ++i) {
+        state.inputMeters[i] = m_marquee.GetColumn(i);
+        state.outputMeters[i]
+            = m_marquee.GetColumn(OUTPUT_BOARD_FIRST_COLUMN + i);
+    }
 
     state.statusLeds = STATUS_POWER | STATUS_IN1_8;
     state.statusLedsBlinking = STATUS_READY | STATUS_USB;
@@ -172,5 +161,8 @@ void MeterTask::MapStateToDriverBuffers(DisplayState& state)
     outputBuffer[20] = currentStatusLeds & STATUS_POWER;
     outputBuffer[21] = currentStatusLeds & (~STATUS_POWER);
 
-    m_outputBoardDriver.SendDisplayDataAndSwapBuffers();
+    // Release the bus before the task goes to sleep
+    if (m_outputBoardDriver.SendDisplayDataAndSwapBuffers()) {
+        m_i2cDriver.FinishTransfer();
+    }
 }

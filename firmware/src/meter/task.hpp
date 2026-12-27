@@ -3,6 +3,7 @@
 
 #include "ht1635_driver.hpp"
 #include "i2c_tx_dma_driver.hpp"
+#include "marquee.hpp"
 
 #include <etl/array.h>
 
@@ -27,6 +28,7 @@ private:
     HT1635Driver m_outputBoardDriver;
 
     DisplayState m_displayState;
+    Marquee m_marquee;
 
     void RenderDisplay(DisplayState& state);
     void MapStateToDriverBuffers(DisplayState& state);
