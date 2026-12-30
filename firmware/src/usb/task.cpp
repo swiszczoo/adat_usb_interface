@@ -1,11 +1,14 @@
 #include "task.hpp"
 
 #include "../common/num_types.hpp"
+#include "../global/clock_counter.hpp"
 #include "descriptors.hpp"
 
 #include <stm32f4xx.h>
 
 #include <cmath>
+
+#include <device/dcd.h>
 #include <tusb.h>
 
 static u8 g_kupsko[1024];
@@ -78,7 +81,30 @@ extern "C" {
 
 void OTG_HS_IRQHandler()
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+    if (USB_OTG_HS->GINTSTS & USB_OTG_GINTSTS_SOF) {
+        auto& counter = ClockCounter::instance();
+        counter.NotifyUSBStartOfFrameFromISR(counter.GetCycleCounter());
+    }
+
     tud_int_handler(BOARD_TUD_RHPORT);
+}
+
+void tud_mount_cb()
+{
+    dcd_sof_enable(0, true);
+}
+
+void tud_umount_cb(void) 
+{
+}
+
+void tud_suspend_cb(bool) 
+{
+}
+
+void tud_resume_cb(void) 
+{
 }
 
 bool tud_audio_set_req_ep_cb(
