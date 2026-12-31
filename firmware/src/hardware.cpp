@@ -128,7 +128,7 @@ static void InitializeI2SPins()
         Pins::I2S3_LRCLK,
         Pins::I2S3_MOSI
     };
-    
+
     for (const auto& pin : I2S3_PINS) {
         LL_GPIO_SetPinMode(pin.port, pin.pin, LL_GPIO_MODE_ALTERNATE);
         LL_GPIO_SetPinOutputType(pin.port, pin.pin, LL_GPIO_OUTPUT_PUSHPULL);
@@ -138,7 +138,7 @@ static void InitializeI2SPins()
     }
 
     LL_GPIO_SetPinMode(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_MODE_ALTERNATE);
-        GPIOSetAlternateFunction(Pins::I2S3_MISO, LL_GPIO_AF_5);
+    GPIOSetAlternateFunction(Pins::I2S3_MISO, LL_GPIO_AF_5);
     LL_GPIO_SetPinOutputType(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_OUTPUT_PUSHPULL);
     LL_GPIO_SetPinSpeed(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
     LL_GPIO_SetPinPull(Pins::I2S3_MISO.port, Pins::I2S3_MISO.pin, LL_GPIO_PULL_NO);
@@ -184,6 +184,8 @@ static void WaitForFPGA()
     LL_GPIO_SetPinMode(Pins::FPGA_CONF_DONE.port, Pins::FPGA_CONF_DONE.pin, LL_GPIO_MODE_INPUT);
     LL_GPIO_SetPinPull(Pins::FPGA_CONF_DONE.port, Pins::FPGA_CONF_DONE.pin, LL_GPIO_PULL_NO);
     while (!(LL_GPIO_ReadInputPort(Pins::FPGA_CONF_DONE.port) & Pins::FPGA_CONF_DONE.pin)) { }
+
+    while (!(LL_GPIO_ReadInputPort(Pins::PLL_LOCKED.port) & Pins::PLL_LOCKED.pin)) { }
 }
 
 static void InitFPGA()
@@ -194,24 +196,21 @@ static void InitFPGA()
     LL_GPIO_ResetOutputPin(Pins::LOOPBACK.port, Pins::LOOPBACK.pin);
 
     LL_GPIO_SetPinMode(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_MODE_OUTPUT);
-    LL_GPIO_SetPinSpeed(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_SPEED_FREQ_HIGH);
+    LL_GPIO_SetPinSpeed(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_SPEED_FREQ_VERY_HIGH);
     LL_GPIO_SetPinOutputType(Pins::FS_SEL.port, Pins::FS_SEL.pin, LL_GPIO_OUTPUT_PUSHPULL);
     LL_GPIO_ResetOutputPin(Pins::FS_SEL.port, Pins::FS_SEL.pin);
 
-    LL_GPIO_SetPinMode(Pins::I2S_RESYNC_REQ.port, 
+    LL_GPIO_SetPinMode(Pins::I2S_RESYNC_REQ.port,
         Pins::I2S_RESYNC_REQ.pin, LL_GPIO_MODE_OUTPUT);
-    LL_GPIO_SetPinSpeed(Pins::I2S_RESYNC_REQ.port, 
+    LL_GPIO_SetPinSpeed(Pins::I2S_RESYNC_REQ.port,
         Pins::I2S_RESYNC_REQ.pin, LL_GPIO_SPEED_FREQ_HIGH);
-    LL_GPIO_SetPinOutputType(Pins::I2S_RESYNC_REQ.port, 
+    LL_GPIO_SetPinOutputType(Pins::I2S_RESYNC_REQ.port,
         Pins::I2S_RESYNC_REQ.pin, LL_GPIO_OUTPUT_PUSHPULL);
     LL_GPIO_ResetOutputPin(Pins::I2S_RESYNC_REQ.port, Pins::I2S_RESYNC_REQ.pin);
 
     LL_GPIO_SetPinMode(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_MODE_INPUT);
     LL_GPIO_SetPinOutputType(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_OUTPUT_OPENDRAIN);
     LL_GPIO_SetPinPull(Pins::PLL_LOCKED.port, Pins::PLL_LOCKED.pin, LL_GPIO_PULL_NO);
-    
-    // TODO: remove short circuit between PD9 and PD10
-    // while (!(LL_GPIO_ReadInputPort(Pins::PLL_LOCKED.port) & Pins::PLL_LOCKED.pin)) { }
 }
 
 static void NotifyMCUReady()
@@ -244,8 +243,9 @@ static void USB_Config()
 
     ConfigureUSBClock();
     ResetUSB();
-    WaitForFPGA();
     InitFPGA();
+
+    WaitForFPGA();
     NotifyMCUReady();
 }
 

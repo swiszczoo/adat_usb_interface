@@ -1,6 +1,6 @@
 #include "clock_counter.hpp"
 
-#include "../common/critical_section.hpp"
+#include <FreeRTOSConfig.h>
 
 namespace detail {
 
@@ -15,8 +15,11 @@ void ClockCounter::Reset()
     m_dmaXferTime = 0;
 }
 
-void ClockCounter::NotifyUSBStartOfFrameFromISR(u32 cycles)
+OPTIMIZED void ClockCounter::NotifyUSBStartOfFrameFromISR(u32 cycles)
 {
+    static constexpr u32 MIN_SOF_TIME = configCPU_CLOCK_HZ / 10000 * AVG_SAMPLES;
+    static constexpr u32 MAX_SOF_TIME = configCPU_CLOCK_HZ / 5000 * AVG_SAMPLES;
+
     CriticalSection lock;
 
     u32 rawIndex = m_usbSofIndex & (~NEXT_ITERATION_FLAG);
@@ -27,7 +30,17 @@ void ClockCounter::NotifyUSBStartOfFrameFromISR(u32 cycles)
     }
 
     m_usbSofCycles.at(rawIndex) = cycles;
-    m_usbSofTime = totalSofTime + cycles;
+
+    totalSofTime += cycles;
+    m_usbSofTime = totalSofTime;
+
+    if (m_usbSofIndex & NEXT_ITERATION_FLAG) {
+        // If total SOF time is definitely invalid, restart everything
+        if (totalSofTime < MIN_SOF_TIME || totalSofTime > MAX_SOF_TIME) {
+            m_usbSofIndex = 0;
+            return;
+        }
+    }
 
     if (rawIndex == AVG_SAMPLES - 1) {
         m_usbSofIndex = NEXT_ITERATION_FLAG;
@@ -36,7 +49,7 @@ void ClockCounter::NotifyUSBStartOfFrameFromISR(u32 cycles)
     }
 }
 
-void ClockCounter::NotifyDMATransferFromISR(u32 cycles, u32 samples)
+OPTIMIZED void ClockCounter::NotifyDMATransferFromISR(u32 cycles, u32 samples)
 {
     u32 cycleCounter = GetCycleCounter();
 

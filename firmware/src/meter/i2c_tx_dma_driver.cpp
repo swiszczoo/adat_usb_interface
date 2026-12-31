@@ -93,6 +93,8 @@ bool I2CTxDMADriver::TransmitBytes(u8 slaveAddress, etl::span<const u8> memoryBl
         FinishTransfer();
     }
 
+    while (LL_I2C_IsActiveFlag_BUSY(m_i2cInstance)) { }
+
     LL_DMA_SetMemoryAddress(DMA, m_dmaStream, DMAAddr(memoryBlock.data()));
     LL_DMA_SetDataLength(DMA, m_dmaStream, memoryBlock.size());
 

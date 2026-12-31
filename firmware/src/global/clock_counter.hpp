@@ -1,5 +1,7 @@
 #pragma once
+#include "../common/critical_section.hpp"
 #include "../common/num_types.hpp"
+#include "../common/optimize.hpp"
 
 #include <stm32f4xx.h>
 
@@ -18,23 +20,24 @@ public:
 
     [[nodiscard]] bool IsReady() const
     {
+        CriticalSection lock;
         return (m_usbSofIndex & NEXT_ITERATION_FLAG) && (m_dmaXferIndex & NEXT_ITERATION_FLAG);
     }
 
-    // Use a critical section if you want to synchronize with GetDmaXferTime()
+    // Use a critical section if you want to synchronize with GetDmaTransferTime()
     [[nodiscard]] u32 GetUsbStartOfFrameTime() const
     {
         return m_usbSofTime / AVG_SAMPLES;
     }
 
     // Use a critical section if you want to synchronize with GetUsbStartOfFrameTime()
-    [[nodiscard]] u32 GetDmaXferTime() const
+    [[nodiscard]] u32 GetDmaTransferTime() const
     {
         return m_dmaXferTime;
     }
 
-    void NotifyUSBStartOfFrameFromISR(u32 cycles);
-    void NotifyDMATransferFromISR(u32 cycles, u32 samples);
+    OPTIMIZED void NotifyUSBStartOfFrameFromISR(u32 cycles);
+    OPTIMIZED void NotifyDMATransferFromISR(u32 cycles, u32 samples);
 
     u32 GetCycleCounter()
     {

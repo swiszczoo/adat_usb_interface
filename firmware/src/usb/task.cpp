@@ -56,10 +56,11 @@ void UsbTask::ReadSamplesFromHost()
     auto [ch1_8, ch9_16] = m_buffer.GetOutSamplesWritePtr(sampleCount);
 
     if (!ch1_8) {
+        tud_audio_clear_ep_out_ff();
         return;
     }
 
-    while (bytesToRead > 0) {
+    while (bytesToRead >= sizeof(u32)) {
         tud_audio_read(ch1_8, CHUNK_SIZE);
         tud_audio_read(ch9_16, CHUNK_SIZE);
 
@@ -81,6 +82,8 @@ extern "C" {
 
 void OTG_HS_IRQHandler()
 {
+    USB_OTG_HS->GINTMSK |= USB_OTG_GINTMSK_SOFM;
+    
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     if (USB_OTG_HS->GINTSTS & USB_OTG_GINTSTS_SOF) {
         auto& counter = ClockCounter::instance();
