@@ -11,7 +11,7 @@ module sample_and_hold_zero #(
 );
     localparam BITS = $clog2(COUNTER_VAL + 1);
 	 
-	 typedef bit [BITS-1:0] counter_type;
+	typedef bit [BITS-1:0] counter_type;
 
     var bit [BITS-1:0] counter_r = '0;
     logic [BITS-1:0] counter_next;

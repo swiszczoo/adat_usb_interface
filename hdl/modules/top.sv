@@ -36,66 +36,57 @@ module top (
     wire clk_sys;
     wire clk_word;
     wire pll_locked;
-
-    pll u_pll (
-        .areset         (1'b0),
-        .clkswitch      (fs_sel_i),
-        .inclk0         (clk_48000_i),
-        .inclk1         (clk_44100_i),
-        .activeclock    (),
-        .c0             (clk_x4),
-        .c1             (clk_sys),
-        .c2             (clk_word),
-        .locked         (pll_locked)
-    );
-
     wire pll_locked_snh;
-    sample_and_hold_zero #(
-        .COUNTER_VAL    (6144000) // half a second
-    ) u_sample_and_hold_zero (
-        .clk_i          (clk_sys),
-        .signal_i       (pll_locked),
-        .signal_o       (pll_locked_snh)
+
+    pll_controller u_pll_controller (
+        .clk_44100_i        (clk_44100_i),
+        .clk_48000_i        (clk_48000_i),
+        .fs_sel_i           (fs_sel_i),
+        .clk_x4_o           (clk_x4),
+        .clk_sys_o          (clk_sys),
+        .clk_word_o         (clk_word),
+        .pll_locked_o       (pll_locked),
+        .pll_locked_snh_o   (pll_locked_snh)
     );
 
     wire [3:0] adat_1_user_sync;
     wire [3:0] adat_2_user_sync;
 
     synchronizer_2stage #(
-        .PORT_WIDTH    (4)
+        .PORT_WIDTH         (4)
     ) u_adat_1_user_sync (
-        .data_i        (adat_1_user_i),
-        .clk_i         (clk_sys),
-        .data_o        (adat_1_user_sync)
+        .data_i             (adat_1_user_i),
+        .clk_i              (clk_sys),
+        .data_o             (adat_1_user_sync)
     );
 
     synchronizer_2stage #(
-        .PORT_WIDTH    (4)
+        .PORT_WIDTH         (4)
     ) u_adat_2_user_sync (
-        .data_i        (adat_2_user_i),
-        .clk_i         (clk_sys),
-        .data_o        (adat_2_user_sync)
+        .data_i             (adat_2_user_i),
+        .clk_i              (clk_sys),
+        .data_o             (adat_2_user_sync)
     );
 
     wire mcu_ready_sync;
     synchronizer_2stage u_mcu_ready_sync (
-        .data_i        (mcu_ready_i),
-        .clk_i         (clk_sys),
-        .data_o        (mcu_ready_sync)
+        .data_i             (mcu_ready_i),
+        .clk_i              (clk_sys),
+        .data_o             (mcu_ready_sync)
     );
 
     wire i2s_resync_req_sync;
     synchronizer_2stage u_i2s_resync_req_sync (
-        .data_i        (i2s_resync_req_i),
-        .clk_i         (clk_sys),
-        .data_o        (i2s_resync_req_sync)
+        .data_i             (i2s_resync_req_i),
+        .clk_i              (clk_sys),
+        .data_o             (i2s_resync_req_sync)
     );
 
     wire loopback_sync;
     synchronizer_2stage u_loopback_sync (
-        .data_i        (loopback_i),
-        .clk_i         (clk_sys),
-        .data_o        (loopback_sync)
+        .data_i             (loopback_i),
+        .clk_i              (clk_sys),
+        .data_o             (loopback_sync)
     );
 
     assign sel_clk_o = pll_locked_o && clk_sys;
@@ -108,58 +99,58 @@ module top (
     wire i2s_1_raw_adat;
     wire i2s_1_raw_adat_valid;
     adat_rx_channel u_rx_ch_1_8 (
-        .clk_i               (clk_sys),
-        .clk_x4_i            (clk_x4),
-        .adat_i              (adat_in_1_i),
-        .resync_req_i        (i2s_resync_req_sync),
-        .reset_i             (adat_reset),
-        .i2s_data_o          (i2s_1_data_o),
-        .i2s_bclk_o          (i2s_1_bclk_o),
-        .i2s_lrclk_o         (i2s_1_lrclk_o),
-        .i2s_running_o       (i2s_1_running),
-        .adat_locked_o       (adat_1_locked_o),
-        .adat_user_o         (adat_1_user_o),
-        .raw_adat_o          (i2s_1_raw_adat),
-        .raw_adat_valid_o    (i2s_1_raw_adat_valid)
+        .clk_i              (clk_sys),
+        .clk_x4_i           (clk_x4),
+        .adat_i             (adat_in_1_i),
+        .resync_req_i       (i2s_resync_req_sync),
+        .reset_i            (adat_reset),
+        .i2s_data_o         (i2s_1_data_o),
+        .i2s_bclk_o         (i2s_1_bclk_o),
+        .i2s_lrclk_o        (i2s_1_lrclk_o),
+        .i2s_running_o      (i2s_1_running),
+        .adat_locked_o      (adat_1_locked_o),
+        .adat_user_o        (adat_1_user_o),
+        .raw_adat_o         (i2s_1_raw_adat),
+        .raw_adat_valid_o   (i2s_1_raw_adat_valid)
     );
 
     wire i2s_2_running;
     wire i2s_2_raw_adat;
     wire i2s_2_raw_adat_valid;
     adat_rx_channel u_rx_ch_9_16 (
-        .clk_i               (clk_sys),
-        .clk_x4_i            (clk_x4),
-        .adat_i              (adat_in_2_i),
-        .resync_req_i        (i2s_resync_req_sync),
-        .reset_i             (adat_reset),
-        .i2s_data_o          (i2s_2_data_o),
-        .i2s_bclk_o          (i2s_2_bclk_o),
-        .i2s_lrclk_o         (i2s_2_lrclk_o),
-        .i2s_running_o       (i2s_2_running),
-        .adat_locked_o       (adat_2_locked_o),
-        .adat_user_o         (adat_2_user_o),
-        .raw_adat_o          (i2s_2_raw_adat),
-        .raw_adat_valid_o    (i2s_2_raw_adat_valid)
+        .clk_i              (clk_sys),
+        .clk_x4_i           (clk_x4),
+        .adat_i             (adat_in_2_i),
+        .resync_req_i       (i2s_resync_req_sync),
+        .reset_i            (adat_reset),
+        .i2s_data_o         (i2s_2_data_o),
+        .i2s_bclk_o         (i2s_2_bclk_o),
+        .i2s_lrclk_o        (i2s_2_lrclk_o),
+        .i2s_running_o      (i2s_2_running),
+        .adat_locked_o      (adat_2_locked_o),
+        .adat_user_o        (adat_2_user_o),
+        .raw_adat_o         (i2s_2_raw_adat),
+        .raw_adat_valid_o   (i2s_2_raw_adat_valid)
     );
 
     assign i2s_running_o = i2s_1_running && i2s_2_running;
 
     wire adat_1_out;
     adat_tx_channel u_tx_ch_1_8 (
-        .clk_i            (clk_sys),
-        .i2s_running_i    (i2s_1_running),
-        .i2s_data_i       (i2s_1_data_i),
-        .adat_user_i      (adat_1_user_sync),
-        .adat_o           (adat_1_out)
+        .clk_i              (clk_sys),
+        .i2s_running_i      (i2s_1_running),
+        .i2s_data_i         (i2s_1_data_i),
+        .adat_user_i        (adat_1_user_sync),
+        .adat_o             (adat_1_out)
     );
 
     wire adat_2_out;
     adat_tx_channel u_tx_ch_9_16 (
-        .clk_i            (clk_sys),
-        .i2s_running_i    (i2s_2_running),
-        .i2s_data_i       (i2s_2_data_i),
-        .adat_user_i      (adat_2_user_sync),
-        .adat_o           (adat_2_out)
+        .clk_i              (clk_sys),
+        .i2s_running_i      (i2s_2_running),
+        .i2s_data_i         (i2s_2_data_i),
+        .adat_user_i        (adat_2_user_sync),
+        .adat_o             (adat_2_out)
     );
 
     wire adat_1_loopback;

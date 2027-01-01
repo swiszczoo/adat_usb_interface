@@ -5,7 +5,9 @@ module synchronizer_2stage #(
     input                       clk_i,
     output [PORT_WIDTH-1:0]     data_o
 );
+    (* preserve, altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED" *)
     var bit [PORT_WIDTH-1:0] data_q = '0;
+    (* preserve *)
     var bit [PORT_WIDTH-1:0] data_q2 = '0;
 
     always_ff @(posedge clk_i) begin
