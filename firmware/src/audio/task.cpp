@@ -1,5 +1,6 @@
 #include "task.hpp"
 
+#include "../global/clock_counter.hpp"
 #include "../pins.hpp"
 
 #include <cmath>
@@ -52,5 +53,8 @@ OPTIMIZED void AudioTask::HandleRxDmaIsr()
 {
     m_i2s2Driver.ReceiveBuffer(g_rx1);
     m_i2s3Driver.ReceiveBuffer(g_rx2);
+
+    // TODO: change to real transfer length
+    ClockCounter::instance().SetDmaTransferLength(48);
 }
 

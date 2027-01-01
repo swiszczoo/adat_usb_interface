@@ -18,6 +18,7 @@ const Pin ULPI_STP = { GPIOC, LL_GPIO_PIN_0 };
 const Pin ULPI_CLK = { GPIOA, LL_GPIO_PIN_5 };
 const Pin USB_RESET = { GPIOA, LL_GPIO_PIN_6 };
 const Pin MCO1 = { GPIOA, LL_GPIO_PIN_8 };
+const Pin FPGA_STATUS = { GPIOD, LL_GPIO_PIN_5 };
 const Pin FPGA_CONF_DONE = { GPIOD, LL_GPIO_PIN_6 };
 const Pin MCU_READY = { GPIOD, LL_GPIO_PIN_7 };
 const Pin FS_SEL = { GPIOD, LL_GPIO_PIN_8 };

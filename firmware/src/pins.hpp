@@ -23,6 +23,7 @@ extern const Pin ULPI_STP;
 extern const Pin ULPI_CLK;
 extern const Pin USB_RESET;
 extern const Pin MCO1;
+extern const Pin FPGA_STATUS;
 extern const Pin FPGA_CONF_DONE;
 extern const Pin MCU_READY;
 extern const Pin FS_SEL;

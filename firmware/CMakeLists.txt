@@ -40,6 +40,7 @@ target_link_options(${PROJECT_NAME}.elf PRIVATE "-T${LINKER_SCRIPT}")
 
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_definitions(-D_DEBUG)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Og")
 endif (CMAKE_BUILD_TYPE STREQUAL "Debug")
 
 set(HEX_FILE ${PROJECT_BINARY_DIR}/${PROJECT_NAME}.hex)

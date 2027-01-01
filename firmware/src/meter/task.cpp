@@ -33,7 +33,7 @@ MeterTask::MeterTask()
 
 static inline void ConfigureHT1635Driver(HT1635Driver& driver)
 {
-    static constexpr auto LED_BRIGHTNESS = HT1635Driver::DutyCycle::PWM_1_16;
+    static constexpr auto LED_BRIGHTNESS = HT1635Driver::DutyCycle::PWM_FULL;
 
     bool result = true;
 

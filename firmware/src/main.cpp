@@ -2,7 +2,9 @@
 
 #include "audio/audio_buffer.hpp"
 #include "audio/task.hpp"
+#include "global/clock_counter.hpp"
 #include "meter/task.hpp"
+#include "trace/trace.hpp"
 #include "usb/task.hpp"
 
 #include <stm32f4xx_ll_dma.h>
@@ -34,6 +36,8 @@ int main()
 
     NVIC_EnableIRQ(DMA1_Stream3_IRQn);
     NVIC_SetPriority(DMA1_Stream3_IRQn, 0);
+
+    ClockCounter::create();
 
     g_audioBuffer.SetI2SDmaStreams(
         I2S2_DMA_RX_STREAM, I2S2_DMA_TX_STREAM);
@@ -67,8 +71,32 @@ OPTIMIZED void DMA1_Stream4_IRQHandler()
     g_audioTask.HandleTxDmaIsr();
 }
 
+
+static void TraceClockCounter()
+{
+    static Trace<1> trace;
+    auto& counter = ClockCounter::instance();
+
+    float time = 0.f;
+    auto usbTime = counter.GetUsbStartOfFrameTime();
+    auto dmaTime = counter.GetDmaTransferTime();
+
+    time = static_cast<float>(usbTime) / static_cast<float>(dmaTime);
+
+    if (counter.IsReady() && time < 7.f) {
+        static float lpf = 5.5137f;
+        static float ALPHA = 0.999f;
+        lpf = lpf * ALPHA + time * (1 - ALPHA);
+        trace.SendFloat(lpf);
+    }
+}
+
 OPTIMIZED void DMA1_Stream3_IRQHandler()
 {
+    auto& counter = ClockCounter::instance();
+    u32 cycles = counter.GetCycleCounter();
+    u32 samples = counter.GetDmaTransferLength();
+
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     LL_DMA_ClearFlag_TC3(DMA1);
 
@@ -76,5 +104,9 @@ OPTIMIZED void DMA1_Stream3_IRQHandler()
     LL_DMA_ClearFlag_TC0(DMA1);
 
     g_audioTask.HandleRxDmaIsr();
+    
+    counter.NotifyDMATransferFromISR(cycles, samples);
+    TraceClockCounter();
 }
+
 }

@@ -39,8 +39,8 @@
                     "label": "Test",
                     "annotate": false,
                     "timespan": 10,
-                    "minimum": -1,
-                    "maximum": 1,
+                    "minimum": 5.512,
+                    "maximum": 5.514,
                     "plots": [
                         {
                             "graphId": "1",
