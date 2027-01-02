@@ -40,10 +40,19 @@ public:
     bool FinishTransfer();
 
 private:
+    static inline constexpr u32 TIMEOUT_CYCLES = 10000000;
+
     I2C_TypeDef* m_i2cInstance;
     u32 m_speedHz;
     int m_dmaChannel;
     int m_dmaStream;
 
     bool m_transferRequested;
+
+    u32 m_timeoutStartCycles;
+    u32 m_timeoutPrevCycles;
+
+    void SetTimeout();
+    bool CheckTimeout();
+    void HandleError();
 };

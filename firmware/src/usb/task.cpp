@@ -81,24 +81,16 @@ void UsbTask::SetFeedbackEndpoint()
 extern "C" {
 
 void OTG_HS_IRQHandler()
-{
-    USB_OTG_HS->GINTMSK |= USB_OTG_GINTMSK_SOFM;
-    
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
-    if (USB_OTG_HS->GINTSTS & USB_OTG_GINTSTS_SOF) {
-        auto& counter = ClockCounter::instance();
-        counter.NotifyUSBStartOfFrameFromISR(counter.GetCycleCounter());
-    }
-
+{   
     tud_int_handler(BOARD_TUD_RHPORT);
 }
 
 void tud_mount_cb()
 {
-    dcd_sof_enable(0, true);
+    tud_sof_cb_enable(true);
 }
 
-void tud_umount_cb(void) 
+void tud_umount_cb() 
 {
 }
 
@@ -106,8 +98,14 @@ void tud_suspend_cb(bool)
 {
 }
 
-void tud_resume_cb(void) 
+void tud_resume_cb() 
 {
+}
+
+void tud_sof_cb(u32 frameNumber)
+{
+    auto& counter = ClockCounter::instance();
+    counter.NotifyUSBStartOfFrameFromISR();
 }
 
 bool tud_audio_set_req_ep_cb(

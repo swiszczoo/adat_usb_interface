@@ -29,6 +29,8 @@ I2CTxDMADriver::I2CTxDMADriver(I2C_TypeDef* i2c,
     , m_dmaChannel(dmaChannel)
     , m_dmaStream(dmaStream)
     , m_transferRequested(false)
+    , m_timeoutStartCycles(0)
+    , m_timeoutPrevCycles(0)
 {
 }
 
@@ -93,7 +95,11 @@ bool I2CTxDMADriver::TransmitBytes(u8 slaveAddress, etl::span<const u8> memoryBl
         FinishTransfer();
     }
 
-    while (LL_I2C_IsActiveFlag_BUSY(m_i2cInstance)) { }
+    while (LL_I2C_IsActiveFlag_BUSY(m_i2cInstance)) { 
+        if (LL_I2C_IsActiveFlag_MSL(m_i2cInstance)) {
+            LL_I2C_GenerateStopCondition(m_i2cInstance);
+        }
+    }
 
     LL_DMA_SetMemoryAddress(DMA, m_dmaStream, DMAAddr(memoryBlock.data()));
     LL_DMA_SetDataLength(DMA, m_dmaStream, memoryBlock.size());
@@ -101,15 +107,26 @@ bool I2CTxDMADriver::TransmitBytes(u8 slaveAddress, etl::span<const u8> memoryBl
     LL_I2C_GenerateStartCondition(m_i2cInstance);
 
     // Wait for the start condition
-    while (!LL_I2C_IsActiveFlag_SB(m_i2cInstance)) { }
+    SetTimeout();
+    while (!LL_I2C_IsActiveFlag_SB(m_i2cInstance)) { 
+        if (CheckTimeout()) {
+            return false;
+        }
+    }
 
     // Transmit slave address
     LL_I2C_TransmitData8(m_i2cInstance, slaveAddress);
 
     // Wait for the address to be transmitted
+    SetTimeout();
     while (
         !LL_I2C_IsActiveFlag_ADDR(m_i2cInstance)
-        && !LL_I2C_IsActiveFlag_AF(m_i2cInstance)) { }
+        && !LL_I2C_IsActiveFlag_AF(m_i2cInstance)) { 
+
+        if (CheckTimeout()) {
+            return false;
+        }
+    }
 
     // If NACK was received
     if (LL_I2C_IsActiveFlag_AF(m_i2cInstance)) {
@@ -123,6 +140,7 @@ bool I2CTxDMADriver::TransmitBytes(u8 slaveAddress, etl::span<const u8> memoryBl
 
     // Clear ADDR flag by reading SR2
     if (!LL_I2C_IsActiveFlag_MSL(m_i2cInstance)) {
+        m_transferRequested = false;
         LL_DMA_DisableStream(DMA, m_dmaStream);
         LL_I2C_ClearFlag_ARLO(m_i2cInstance);
         LL_I2C_GenerateStopCondition(m_i2cInstance);
@@ -139,8 +157,12 @@ bool I2CTxDMADriver::IsTransferInProgress()
 
 void I2CTxDMADriver::WaitForTransferEnd()
 {
-    while (IsTransferInProgress())
-        ;
+    SetTimeout();
+    while (IsTransferInProgress()) {
+        if (CheckTimeout()) {
+            return;
+        }
+    }
 }
 
 bool I2CTxDMADriver::FinishTransfer()
@@ -170,4 +192,40 @@ bool I2CTxDMADriver::FinishTransfer()
     
     assert(false);
     return false;
+}
+
+void I2CTxDMADriver::SetTimeout()
+{
+    m_timeoutStartCycles = DWT->CYCCNT;
+}
+
+bool I2CTxDMADriver::CheckTimeout()
+{
+    u32 currentCycles = DWT->CYCCNT;
+    
+    bool thisExceeded = currentCycles - m_timeoutStartCycles > TIMEOUT_CYCLES;
+    bool prevExceeded = m_timeoutPrevCycles - m_timeoutStartCycles > TIMEOUT_CYCLES;
+
+    if (thisExceeded && prevExceeded) {
+        HandleError();
+        return true;
+    }
+
+    m_timeoutPrevCycles = DWT->CYCCNT;
+
+    return false;
+}
+
+void I2CTxDMADriver::HandleError()
+{
+    m_transferRequested = false;
+
+    LL_DMA_DisableStream(DMA, m_dmaStream);
+    LL_I2C_ClearFlag_ARLO(m_i2cInstance);
+    LL_I2C_ClearFlag_AF(m_i2cInstance);
+    LL_I2C_ClearFlag_BERR(m_i2cInstance);
+
+    if (LL_I2C_IsActiveFlag_MSL(m_i2cInstance)) {
+        LL_I2C_GenerateStopCondition(m_i2cInstance);
+    }
 }

@@ -3,7 +3,7 @@
 #include "../common/num_types.hpp"
 #include "../common/optimize.hpp"
 
-#include <stm32f4xx.h>
+#include <stm32f4xx_ll_tim.h>
 
 #include <etl/array.h>
 #include <etl/singleton.h>
@@ -16,6 +16,7 @@ private:
     ClockCounter() = default;
 
 public:
+    void Init();
     void Reset();
 
     [[nodiscard]] bool IsReady() const
@@ -36,12 +37,13 @@ public:
         return m_dmaXferTime;
     }
 
-    OPTIMIZED void NotifyUSBStartOfFrameFromISR(u32 cycles);
+    OPTIMIZED void NotifyUSBStartOfFrameFromISR();
     OPTIMIZED void NotifyDMATransferFromISR(u32 cycles, u32 samples);
 
-    u32 GetCycleCounter()
+    [[nodiscard]] u32 GetCycleCounter() const
     {
-        return DWT->CYCCNT;
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
+        return LL_TIM_GetCounter(TIM2);
     }
 
     void SetDmaTransferLength(u32 length)
@@ -65,10 +67,16 @@ private:
     u32 m_dmaXferIndex {};
     u32 m_dmaXferSamplesSum {};
 
+    u32 m_minSofTime {};
+    u32 m_maxSofTime {};
+
     volatile u32 m_usbSofTime {};
     volatile u32 m_dmaXferTime {};
 
     u32 m_dmaXferLength {};
+
+    void InitializeSOFTimer();
+    void CalculateSOFTimeRange();
 };
 
 }

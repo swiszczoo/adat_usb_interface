@@ -62,5 +62,5 @@ private:
     bool m_prefilledOut { false };
 
     u32 m_feedbackIn {};
-    u32 m_feedbackOut {};
+    u32 m_feedbackOut { 0x0600 };
 };

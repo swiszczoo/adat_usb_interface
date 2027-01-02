@@ -18,6 +18,9 @@ static AudioBuffer g_audioBuffer;
 static AudioTask g_audioTask;
 static MeterTask g_meterTask;
 static UsbTask g_usbTask { g_audioBuffer };
+
+static volatile u32 g_dma1Stream3Cycles = 0;
+static volatile u32 g_dma1Stream3Samples = 0;
 // NOLINTEND(*global-variables*)
 
 static constexpr int I2S2_DMA_RX_STREAM = 3;
@@ -31,13 +34,17 @@ int main()
 
     HardwareInit();
 
-    NVIC_EnableIRQ(DMA1_Stream4_IRQn);
     NVIC_SetPriority(DMA1_Stream4_IRQn, 0);
+    NVIC_EnableIRQ(DMA1_Stream4_IRQn);
 
-    NVIC_EnableIRQ(DMA1_Stream3_IRQn);
     NVIC_SetPriority(DMA1_Stream3_IRQn, 0);
+    NVIC_EnableIRQ(DMA1_Stream3_IRQn);
+
+    NVIC_SetPriority(EXTI0_IRQn, 2);
+    NVIC_EnableIRQ(EXTI0_IRQn);
 
     ClockCounter::create();
+    ClockCounter::instance().Init();
 
     g_audioBuffer.SetI2SDmaStreams(
         I2S2_DMA_RX_STREAM, I2S2_DMA_TX_STREAM);
@@ -94,8 +101,8 @@ static void TraceClockCounter()
 OPTIMIZED void DMA1_Stream3_IRQHandler()
 {
     auto& counter = ClockCounter::instance();
-    u32 cycles = counter.GetCycleCounter();
-    u32 samples = counter.GetDmaTransferLength();
+    g_dma1Stream3Cycles = counter.GetCycleCounter();
+    g_dma1Stream3Samples = counter.GetDmaTransferLength();
 
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast)
     LL_DMA_ClearFlag_TC3(DMA1);
@@ -104,6 +111,16 @@ OPTIMIZED void DMA1_Stream3_IRQHandler()
     LL_DMA_ClearFlag_TC0(DMA1);
 
     g_audioTask.HandleRxDmaIsr();
+
+    // Call a lower-priority IRQ handler for further processing
+    return NVIC_SetPendingIRQ(EXTI0_IRQn);
+}
+
+OPTIMIZED void EXTI0_IRQHandler() // not a real EXTI0 IRQ handler
+{
+    auto& counter = ClockCounter::instance();
+    u32 cycles = g_dma1Stream3Cycles;
+    u32 samples = g_dma1Stream3Samples;
     
     counter.NotifyDMATransferFromISR(cycles, samples);
     TraceClockCounter();
